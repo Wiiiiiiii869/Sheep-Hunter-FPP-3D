@@ -1,0 +1,3515 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sheep Hunter FPP - Random Name Picker 3D</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #090d16;
+      font-family: 'Inter', sans-serif;
+    }
+    .font-display { font-family: 'Fredoka', cursive, sans-serif; }
+    #gameCanvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    /* Intro Splash Fade */
+    @keyframes introFade {
+      0% { opacity: 0; transform: scale(0.92); }
+      22% { opacity: 1; transform: scale(1); }
+      78% { opacity: 1; transform: scale(1.02); }
+      100% { opacity: 0; transform: scale(1.06); pointer-events: none; }
+    }
+    .intro-anim {
+      animation: introFade 3.2s ease-in-out forwards;
+    }
+
+    @keyframes popBanner {
+      0% { opacity: 0; transform: translate(-50%, 16px) scale(0.9); }
+      15% { opacity: 1; transform: translate(-50%, 0) scale(1.03); }
+      85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -14px) scale(0.95); }
+    }
+    .kill-banner-anim {
+      animation: popBanner 2.4s ease-out forwards;
+    }
+
+    @keyframes winnerGlow {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 25px rgba(250, 204, 21, 0.55); }
+      50% { transform: scale(1.03); box-shadow: 0 0 45px rgba(250, 204, 21, 0.95); }
+    }
+    .winner-pulse { animation: winnerGlow 1.8s infinite ease-in-out; }
+
+    @keyframes pulseCrystal {
+      0%, 100% { transform: scale(1) rotate(0deg); filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.8)); }
+      50% { transform: scale(1.08) rotate(6deg); filter: drop-shadow(0 0 24px rgba(125, 211, 252, 1)); }
+    }
+    .crystal-pulse { animation: pulseCrystal 2s infinite ease-in-out; }
+
+    @keyframes runeSpin {
+      0% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(180deg) scale(1.04); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+    .cryo-rune-spin { animation: runeSpin 14s linear infinite; }
+
+    @keyframes floatSparkle {
+      0% { transform: translateY(20px) scale(0.5); opacity: 0; }
+      30% { opacity: 0.95; }
+      100% { transform: translateY(-160px) scale(1.15); opacity: 0; }
+    }
+    .frost-sparkle { animation: floatSparkle 3.2s ease-out infinite; }
+
+    .cryo-fpp-vignette {
+      box-shadow: inset 0 0 75px rgba(56, 189, 248, 0.28), inset 0 0 24px rgba(186, 230, 253, 0.35);
+    }
+
+    /* Smooth Elegant Pink-to-Purple Gradient Button & Slider Styling */
+    .btn-pink-purple {
+      background: linear-gradient(135deg, #ec4899 0%, #d946ef 50%, #7c3aed 100%);
+      background-size: 180% 180%;
+      background-position: 0% 50%;
+      transition: background-position 0.45s ease, transform 0.2s ease, box-shadow 0.35s ease, filter 0.35s ease;
+    }
+    .btn-pink-purple:hover {
+      background-position: 100% 50%;
+      box-shadow: 0 8px 24px -4px rgba(217, 70, 239, 0.55), 0 0 14px rgba(124, 58, 237, 0.4);
+      filter: brightness(1.06);
+    }
+    .btn-pink-purple:active {
+      transform: scale(0.95);
+    }
+
+    input[type="range"].music-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #ec4899 0%, #d946ef 50%, #7c3aed 100%);
+      outline: none;
+      touch-action: pan-x;
+    }
+    input[type="range"].music-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #ffffff;
+      border: 3px solid #d946ef;
+      box-shadow: 0 0 12px rgba(236, 72, 153, 0.8);
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+    input[type="range"].music-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.14);
+      box-shadow: 0 0 18px rgba(217, 70, 239, 1);
+    }
+    input[type="range"].music-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #ffffff;
+      border: 3px solid #d946ef;
+      box-shadow: 0 0 12px rgba(236, 72, 153, 0.8);
+      cursor: pointer;
+    }
+
+    button {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .scrollable-area { touch-action: pan-y; user-select: text; -webkit-user-select: text; }
+    .scrollable-area::-webkit-scrollbar { width: 6px; }
+    .scrollable-area::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.5); border-radius: 4px; }
+  </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden text-slate-100">
+
+  <!-- 3D Viewport -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- INTRO SCREEN: "Made By Wiiiiiiii" -->
+  <div id="introScreen" class="fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center p-6">
+    <div class="intro-anim text-center">
+      <div class="text-xs sm:text-sm font-extrabold uppercase tracking-[0.35em] text-amber-400 mb-3">PRESENTS</div>
+      <h1 class="font-display text-4xl sm:text-6xl md:text-7xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-rose-400 to-sky-400 drop-shadow-lg">
+        Made By Wiiiiiiii
+      </h1>
+      <div class="mt-4 h-1 w-32 mx-auto rounded-full bg-gradient-to-r from-amber-400 to-rose-500"></div>
+    </div>
+  </div>
+
+  <!-- LOBBY OVERLAY -->
+  <div id="lobbyOverlay" class="hidden fixed inset-0 z-30 flex flex-col justify-between p-4 sm:p-6 pointer-events-none">
+    <!-- Top Lobby Header -->
+    <div class="flex flex-wrap items-center justify-between gap-3 pointer-events-auto">
+      <div class="bg-slate-900/90 backdrop-blur-md border border-amber-400/60 px-4 py-2.5 rounded-2xl shadow-xl">
+        <div class="text-[11px] font-extrabold tracking-widest text-amber-400 uppercase">3D FPP RANDOM PICKER</div>
+        <h2 class="font-display text-xl sm:text-2xl font-bold text-white">🐑 SHEEP HUNTER</h2>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="openMenuModal('participants')"
+          class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-2xl shadow-lg border border-indigo-400/50 transition active:scale-95">
+          👥 Peserta (<span id="lobbyCountBadge">0</span>/100)
+        </button>
+        <button onclick="openMenuModal('history')"
+          class="bg-slate-900/90 hover:bg-slate-800 text-amber-300 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-2xl shadow-lg border border-slate-700 transition active:scale-95">
+          🏆 Riwayat (<span id="historyCountBadge">0</span>)
+        </button>
+        <button onclick="openSettingsModal()"
+          class="btn-pink-purple text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-2xl shadow-lg border border-pink-300/40 flex items-center gap-1.5">
+          <span>⚙️</span>
+          <span>Pengaturan</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Center Hunter Label & Skin Switcher (Zero Easter Egg Hints) -->
+    <div class="self-center mt-auto mb-4 text-center pointer-events-auto flex flex-col items-center gap-2.5">
+      <div class="bg-slate-950/85 backdrop-blur-md border border-sky-400/50 p-1.5 rounded-2xl shadow-xl flex items-center gap-1.5">
+        <button id="btnSkinClassic" onclick="selectHunterSkin('classic')"
+          class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition bg-amber-500 text-slate-950 shadow">
+          🤠 Pemburu Klasik
+        </button>
+        <button id="btnSkinAnastasya" onclick="selectHunterSkin('anastasya')"
+          class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition text-slate-400 hover:bg-slate-800 flex items-center gap-1">
+          <span id="btnSkinAnastasyaLabel">🔒 ???</span>
+        </button>
+      </div>
+
+      <div class="inline-block bg-slate-950/80 backdrop-blur-md border border-slate-700/80 px-5 py-2.5 rounded-2xl shadow-xl pointer-events-none">
+        <div id="lobbySkinTitle" class="text-xs font-bold text-emerald-400">SKIN AKTIF: 🤠 PEMBURU KLASIK</div>
+        <div id="lobbySkinSub" class="text-[11px] text-slate-400 mt-0.5">Senjata: Shotgun Laras Ganda</div>
+        <div class="text-[11px] text-slate-300 mt-0.5">Peluang Domba Pelangi Spesial: <strong id="rainbowOddsText" class="text-amber-300">1 / 0</strong></div>
+      </div>
+    </div>
+
+    <!-- Bottom Lobby Start Bar -->
+    <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pointer-events-auto pb-2">
+      <button onclick="openMenuModal('participants')"
+        class="w-full sm:w-auto bg-slate-800/95 hover:bg-slate-700 text-white font-bold text-sm px-6 py-3.5 rounded-2xl border border-slate-600 shadow-lg transition active:scale-95">
+        ✏️ Atur Nama Peserta
+      </button>
+      <button onclick="startGame()"
+        class="w-full sm:w-auto bg-gradient-to-r from-rose-500 via-red-500 to-orange-500 hover:from-rose-400 hover:to-orange-400 text-white font-display font-bold text-base sm:text-lg px-8 py-3.5 rounded-2xl shadow-xl shadow-rose-600/30 transition transform active:scale-95">
+        🔫 MULAI BERBURU!
+      </button>
+    </div>
+  </div>
+
+  <!-- LOBBY MENU MODAL -->
+  <div id="menuModal" class="hidden fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-slate-900 border-2 border-slate-700 rounded-3xl w-full max-w-lg max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 bg-slate-950 border-b border-slate-800">
+        <div class="flex gap-1.5">
+          <button id="tabBtnParticipants" onclick="switchMenuTab('participants')"
+            class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white transition">
+            👥 Tambah Peserta (<span id="modalPartCount">0</span>/100)
+          </button>
+          <button id="tabBtnHistory" onclick="switchMenuTab('history')"
+            class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white hover:bg-slate-800 transition">
+            🏆 Riwayat Pemenang
+          </button>
+        </div>
+        <button onclick="closeMenuModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm">✕</button>
+      </div>
+
+      <div id="tabParticipants" class="p-4 flex-1 flex flex-col gap-3 overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-slate-300">1 nama per baris (Maks 100):</span>
+          <div class="flex gap-1.5">
+            <button onclick="fillSampleNames(15)" class="text-xs bg-slate-800 hover:bg-slate-700 text-sky-300 px-2.5 py-1 rounded-lg font-bold">+15 Contoh</button>
+            <button onclick="fillSampleNames(50)" class="text-xs bg-slate-800 hover:bg-slate-700 text-amber-300 px-2.5 py-1 rounded-lg font-bold">+50 Contoh</button>
+            <button onclick="clearNames()" class="text-xs bg-rose-950 hover:bg-rose-900 text-rose-300 px-2.5 py-1 rounded-lg font-bold">Hapus</button>
+          </div>
+        </div>
+
+        <textarea id="namesTextarea" oninput="syncNamesFromTextarea()"
+          placeholder="Ketik atau tempel daftar nama peserta di sini...&#10;Budi&#10;Siti&#10;Andi&#10;Dewi"
+          class="scrollable-area flex-1 min-h-[210px] w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:outline-none rounded-2xl p-3.5 text-sm text-white placeholder-slate-500 resize-none leading-relaxed"></textarea>
+
+        <div class="flex items-center justify-between bg-slate-800/70 border border-slate-700 rounded-2xl px-3.5 py-2.5">
+          <div>
+            <div class="text-xs font-bold text-amber-300">Hapus Pemenang Setelah Menang</div>
+            <div class="text-[11px] text-slate-400">Otomatis keluarkan nama pemenang di ronde berikutnya</div>
+          </div>
+          <input type="checkbox" id="chkAutoRemoveWinner" checked class="w-5 h-5 accent-emerald-500 cursor-pointer">
+        </div>
+
+        <button onclick="closeMenuModal()"
+          class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-bold text-base py-3 rounded-2xl shadow-lg transition active:scale-95">
+          Simpan & Kembali ke Lobi ✅
+        </button>
+      </div>
+
+      <div id="tabHistory" class="hidden p-4 flex-1 flex flex-col gap-3 overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-amber-300">Daftar Domba Survivor Terakhir</span>
+          <button onclick="clearHistory()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg font-semibold">Reset Riwayat</button>
+        </div>
+        <div id="historyListContainer" class="scrollable-area flex-1 overflow-y-auto space-y-2 pr-1 min-h-[220px]">
+          <div class="text-center text-slate-500 text-xs py-12">Belum ada pemenang tercatat.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-GAME FPP HUD -->
+  <div id="hudOverlay" class="hidden fixed inset-0 z-20 pointer-events-none">
+    <!-- Subtle Cryo Screen Edge Aura when Anastasya Skin is Active -->
+    <div id="cryoScreenAura" class="hidden fixed inset-0 pointer-events-none cryo-fpp-vignette transition-opacity duration-500"></div>
+
+    <div class="fixed top-3 left-3 sm:top-4 sm:left-4 flex flex-wrap items-center gap-2 pointer-events-auto">
+      <div class="bg-slate-900/85 backdrop-blur-md border border-amber-400/70 px-3.5 py-2 rounded-2xl shadow-lg flex items-center gap-3">
+        <div>
+          <div class="text-[10px] font-bold text-slate-400 uppercase">Domba Tersisa</div>
+          <div id="hudSheepCount" class="font-display text-lg sm:text-xl font-bold text-emerald-400">0 / 0</div>
+        </div>
+        <div class="h-7 w-px bg-slate-700"></div>
+        <div>
+          <div id="hudWeaponLabel" class="text-[10px] font-bold text-slate-400 uppercase">Peluru Shotgun</div>
+          <div id="hudAmmoCount" class="font-display text-lg sm:text-xl font-bold text-amber-300">6 / 6</div>
+        </div>
+      </div>
+
+      <button onclick="returnToLobby()"
+        class="bg-slate-900/85 hover:bg-slate-800 text-slate-200 border border-slate-700 px-3 py-2 rounded-2xl text-xs font-bold shadow-lg transition">
+        🏠 Lobi
+      </button>
+
+      <button onclick="openSettingsModal()"
+        class="btn-pink-purple text-white border border-pink-300/40 px-3.5 py-2 rounded-2xl text-xs font-bold shadow-lg flex items-center gap-1">
+        <span>⚙️</span>
+        <span class="hidden sm:inline">Pengaturan</span>
+      </button>
+    </div>
+
+    <div class="hidden md:block fixed top-4 right-4 bg-slate-900/80 backdrop-blur-md border border-slate-700/80 px-3.5 py-2 rounded-2xl text-[11px] text-slate-300">
+      <strong class="text-amber-300">WASD</strong> Jalan • <strong class="text-amber-300">Shift</strong> Sprint • <strong class="text-amber-300">Klik / Drag</strong> Bidik & Tembak • <strong class="text-amber-300">R</strong> Reload
+    </div>
+
+    <div id="aimReticle" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none">
+      <div id="aimRing" class="w-9 h-9 rounded-full border-2 border-white/80 flex items-center justify-center transition-transform duration-100">
+        <div class="w-1.5 h-1.5 rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e]"></div>
+      </div>
+    </div>
+
+    <div id="reloadBadge" class="hidden fixed top-1/2 left-1/2 -translate-x-1/2 translate-y-8 bg-amber-500 text-slate-950 font-display font-extrabold text-xs px-3.5 py-1 rounded-full shadow-lg pointer-events-none">
+      🔄 RELOADING...
+    </div>
+
+    <div id="elimPopupContainer" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-2 pointer-events-none"></div>
+
+    <!-- Left Analog Stick (Multi-Touch Enabled) -->
+    <div id="analogZone" style="touch-action: none;"
+      class="fixed bottom-6 left-6 w-32 h-32 rounded-full bg-slate-900/60 border-2 border-white/30 backdrop-blur-sm flex items-center justify-center pointer-events-auto">
+      <div id="analogStick" class="w-14 h-14 rounded-full bg-amber-400/95 border-2 border-white shadow-lg pointer-events-none"></div>
+    </div>
+
+    <!-- Right Action Buttons (Exact Circular Hitbox on TEMBAK) -->
+    <div class="fixed bottom-6 right-6 flex flex-col items-end gap-3 pointer-events-none">
+      <div class="flex items-center gap-2.5 pointer-events-auto">
+        <button id="btnSprint" type="button"
+          class="w-14 h-14 rounded-full overflow-hidden bg-sky-600/90 active:bg-sky-400 border-2 border-sky-300 text-white font-extrabold text-xs shadow-xl flex flex-col items-center justify-center">
+          <span class="pointer-events-none">⚡</span>
+          <span class="pointer-events-none">LARI</span>
+        </button>
+        <button id="btnReload" type="button" onclick="reloadWeapon()"
+          class="w-14 h-14 rounded-full overflow-hidden bg-amber-500/95 active:bg-amber-400 border-2 border-amber-200 text-slate-950 font-extrabold text-xs shadow-xl flex flex-col items-center justify-center">
+          <span class="pointer-events-none">🔄</span>
+          <span class="pointer-events-none">RELOAD</span>
+        </button>
+      </div>
+
+      <button id="btnFire" type="button"
+        class="pointer-events-auto w-20 h-20 rounded-full overflow-hidden bg-gradient-to-br from-rose-500 to-red-600 active:scale-90 border-4 border-rose-200 text-white font-display font-bold text-sm shadow-2xl shadow-rose-600/50 flex flex-col items-center justify-center transition-transform duration-75">
+        <span class="text-xl pointer-events-none">💥</span>
+        <span class="pointer-events-none">TEMBAK</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- WINNER VICTORY POPUP -->
+  <div id="winnerPopup" class="hidden fixed inset-0 z-40 pointer-events-none flex items-end sm:items-center justify-center p-4 pb-8">
+    <div class="pointer-events-auto winner-pulse bg-slate-900/95 backdrop-blur-xl border-4 border-amber-400 rounded-3xl p-6 sm:p-8 max-w-md w-full text-center shadow-2xl">
+      <div class="inline-block bg-amber-400 text-slate-950 font-display font-extrabold text-xs px-4 py-1 rounded-full uppercase tracking-widest mb-2">
+        👑 DOMBA SURVIVOR TERAKHIR 👑
+      </div>
+      <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">PEMENANG RONDE!</h2>
+      <div id="winnerNameText" class="font-display text-3xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-200 to-rose-300 py-2 break-words">
+        NAMA PEMENANG
+      </div>
+      <div id="winnerSheepTypeText" class="inline-block bg-slate-800 border border-slate-600 px-4 py-1 rounded-full text-xs font-bold text-sky-300 mb-4">
+        Jenis Domba: Domba Putih
+      </div>
+      <div class="flex gap-2.5">
+        <button onclick="returnToLobby()"
+          class="flex-1 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-display font-bold text-base py-3 rounded-2xl shadow-lg transition active:scale-95">
+          Kembali ke Lobi ➡️
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTICE -->
+  <div id="toastNotice" class="fixed top-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300">
+    <div id="toastNoticeMsg" class="bg-slate-950/95 border-2 border-amber-400 text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-2xl shadow-2xl">
+      Notifikasi
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL (Pink-Purple Theme + Music Volume + Creator Footer) -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-slate-900/95 border-2 border-fuchsia-500/50 rounded-3xl w-full max-w-md flex flex-col shadow-[0_0_45px_rgba(217,70,239,0.28)] overflow-hidden">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-5 py-4 bg-gradient-to-r from-pink-950/80 via-fuchsia-950/80 to-purple-950/80 border-b border-fuchsia-500/30">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-2xl btn-pink-purple flex items-center justify-center text-base shadow-md">⚙️</span>
+          <div>
+            <h3 class="font-display text-lg font-bold text-white leading-tight">Pengaturan Game</h3>
+            <p class="text-[11px] text-pink-200/80">Sesuaikan audio latar permainan</p>
+          </div>
+        </div>
+        <button onclick="closeSettingsModal()"
+          class="w-8 h-8 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white font-bold text-sm transition">
+          ✕
+        </button>
+      </div>
+
+      <!-- Modal Body: Music Volume Controls -->
+      <div class="p-5 space-y-5">
+        <div class="bg-slate-950/90 border border-fuchsia-500/30 rounded-2xl p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <label for="musicVolumeSlider" class="text-sm font-extrabold text-white flex items-center gap-2">
+              <span id="musicVolumeIcon" class="text-base">🎵</span>
+              <span>Volume Musik</span>
+            </label>
+            <span id="musicVolumeValue"
+              class="text-xs font-black px-3 py-1 rounded-full bg-gradient-to-r from-pink-500/20 to-purple-500/20 border border-fuchsia-400/50 text-pink-300">
+              100%
+            </span>
+          </div>
+
+          <input id="musicVolumeSlider" type="range" min="0" max="100" value="100"
+            oninput="updateMusicVolume(this.value)"
+            class="music-slider w-full cursor-pointer" />
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button onclick="setMusicVolumePreset(0)"
+              class="flex-1 py-1.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-700 transition active:scale-95">
+              🔇 Mute (0%)
+            </button>
+            <button onclick="setMusicVolumePreset(50)"
+              class="flex-1 py-1.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-pink-200 text-xs font-bold border border-slate-700 transition active:scale-95">
+              🔉 50%
+            </button>
+            <button onclick="setMusicVolumePreset(100)"
+              class="flex-1 py-1.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-fuchsia-300 text-xs font-bold border border-slate-700 transition active:scale-95">
+              🔊 Max (100%)
+            </button>
+          </div>
+        </div>
+
+        <button onclick="closeSettingsModal()"
+          class="w-full btn-pink-purple text-white font-display font-bold text-base py-3 rounded-2xl shadow-lg">
+          Simpan Pengaturan ✨
+        </button>
+      </div>
+
+      <!-- Dedicated Creator Footer at the Very Bottom -->
+      <div class="px-5 py-3.5 bg-slate-950 border-t border-slate-800/90 text-center space-y-1">
+        <div class="font-display text-sm font-bold text-transparent bg-clip-text bg-gradient-to-r from-pink-400 via-fuchsia-300 to-purple-400">
+          Made By Wiiiiiiii
+        </div>
+        <div class="text-xs text-slate-400 font-semibold flex items-center justify-center gap-1.5">
+          <span>Instagram:</span>
+          <a href="https://instagram.com/itsbintangs_" target="_blank" rel="noopener noreferrer"
+            class="text-pink-400 hover:text-fuchsia-300 font-extrabold underline decoration-pink-500/50 underline-offset-2 transition">
+            @itsbintangs_
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DRAMATIC SKIN UNLOCK ENTRANCE OVERLAY -->
+  <div id="skinUnlockOverlay" class="hidden fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex flex-col items-center justify-between p-6 overflow-hidden">
+    <!-- Radial Cryo Burst Rays Behind Character -->
+    <div id="unlockRadialBurst" class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-1000">
+      <div class="w-[520px] h-[520px] sm:w-[680px] sm:h-[680px] rounded-full bg-[radial-gradient(circle,rgba(125,211,252,0.45)_0%,rgba(29,78,216,0.18)_45%,transparent_72%)] blur-2xl"></div>
+      <div class="cryo-rune-spin absolute w-80 h-80 sm:w-[430px] sm:h-[430px] rounded-full border-2 border-dashed border-sky-300/45"></div>
+      <div class="cryo-rune-spin absolute w-64 h-64 sm:w-80 sm:h-80 rounded-full border border-cyan-200/35" style="animation-direction: reverse; animation-duration: 10s;"></div>
+    </div>
+
+    <div class="text-center mt-4 z-20">
+      <div id="unlockTopTag" class="inline-block bg-sky-500/20 border border-sky-400/60 text-sky-300 text-xs font-extrabold uppercase tracking-[0.25em] px-4 py-1 rounded-full mb-2">
+        ❄️ SESUATU TERBANGUN...
+      </div>
+      <h2 id="unlockMainTitle" class="font-display text-2xl sm:text-4xl font-bold text-slate-300 tracking-wide transition-all duration-700">
+        ???
+      </h2>
+    </div>
+
+    <!-- Center Stage with Silhouette Mask that slowly fades -->
+    <div class="relative flex-1 w-full max-w-xl flex items-center justify-center my-2">
+      <!-- Ambient Ice Aura -->
+      <div id="unlockAuraGlow" class="absolute w-64 h-64 sm:w-80 sm:h-80 rounded-full bg-sky-500/10 blur-3xl transition-all duration-1000"></div>
+
+      <!-- Rising Ambient Frost Sparkles -->
+      <div id="unlockSparklesContainer" class="pointer-events-none absolute inset-0 overflow-hidden opacity-0 transition-opacity duration-700">
+        <span class="frost-sparkle absolute left-[22%] bottom-10 w-2 h-2 rounded-full bg-sky-200 shadow-[0_0_10px_#7dd3fc]" style="animation-delay: 0s;"></span>
+        <span class="frost-sparkle absolute left-[35%] bottom-6 w-2.5 h-2.5 rotate-45 bg-cyan-300 shadow-[0_0_12px_#38bdf8]" style="animation-delay: 0.7s;"></span>
+        <span class="frost-sparkle absolute left-[50%] bottom-12 w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_10px_#ffffff]" style="animation-delay: 1.3s;"></span>
+        <span class="frost-sparkle absolute left-[65%] bottom-8 w-2.5 h-2.5 rotate-45 bg-sky-300 shadow-[0_0_12px_#7dd3fc]" style="animation-delay: 0.4s;"></span>
+        <span class="frost-sparkle absolute left-[76%] bottom-14 w-2 h-2 rounded-full bg-blue-200 shadow-[0_0_10px_#93c5fd]" style="animation-delay: 1.9s;"></span>
+      </div>
+
+      <!-- Character Entrance Stage -->
+      <div id="unlockCharacterStage" class="relative w-64 h-80 sm:w-72 sm:h-96 flex items-center justify-center" style="transform: translateX(-115%);">
+        <svg viewBox="0 0 260 340" class="w-full h-full drop-shadow-[0_0_28px_rgba(56,189,248,0.75)]">
+          <defs>
+            <linearGradient id="cryoHair" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f8fafc"/>
+              <stop offset="55%" stop-color="#cbd5e1"/>
+              <stop offset="100%" stop-color="#a5b4fc"/>
+            </linearGradient>
+            <linearGradient id="cryoDress" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="55%" stop-color="#e0f2fe"/>
+              <stop offset="100%" stop-color="#1d4ed8"/>
+            </linearGradient>
+            <linearGradient id="cryoCape" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1e40af"/>
+              <stop offset="100%" stop-color="#0f172a"/>
+            </linearGradient>
+            <linearGradient id="iceBowGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#e0f2fe"/>
+              <stop offset="50%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#1d4ed8"/>
+            </linearGradient>
+          </defs>
+
+          <!-- Floating Ice Halo Crystals -->
+          <g class="crystal-pulse" style="transform-origin: 130px 44px;">
+            <polygon points="130,10 137,26 130,42 123,26" fill="#7dd3fc"/>
+            <polygon points="88,24 96,36 86,46 80,34" fill="#38bdf8"/>
+            <polygon points="172,24 180,34 174,46 164,36" fill="#38bdf8"/>
+            <polygon points="64,52 72,62 62,70 56,58" fill="#bae6fd"/>
+            <polygon points="196,52 204,58 198,70 188,62" fill="#bae6fd"/>
+          </g>
+
+          <!-- Flowing Back Hair & Royal Sapphire Cape -->
+          <path d="M78,90 Q52,195 45,305 L215,305 Q208,195 182,90 Z" fill="url(#cryoCape)"/>
+          <path d="M86,78 Q66,185 62,292 L198,292 Q194,185 174,78 Z" fill="url(#cryoHair)"/>
+
+          <!-- Head & Pointed Elf Ears -->
+          <polygon points="86,84 68,78 86,96" fill="#ffe4e6"/>
+          <polygon points="174,84 192,78 174,96" fill="#ffe4e6"/>
+          <ellipse cx="130" cy="84" rx="34" ry="38" fill="#ffe4e6"/>
+
+          <!-- Eyes -->
+          <ellipse cx="117" cy="86" rx="5" ry="6" fill="#0284c7"/>
+          <ellipse cx="143" cy="86" rx="5" ry="6" fill="#0284c7"/>
+          <circle cx="118" cy="84" r="2" fill="#ffffff"/>
+          <circle cx="144" cy="84" r="2" fill="#ffffff"/>
+
+          <!-- Front Bangs & Royal Ribbon -->
+          <path d="M94,76 Q112,50 130,54 Q148,50 166,76 Q150,68 130,74 Q110,68 94,76 Z" fill="url(#cryoHair)"/>
+          <polygon points="94,58 76,48 82,70" fill="#1d4ed8"/>
+          <polygon points="130,44 136,54 130,64 124,54" fill="#facc15"/>
+
+          <!-- Royal White & Blue Dress -->
+          <path d="M102,124 L158,124 L178,245 L142,235 L130,310 L118,235 L82,245 Z" fill="url(#cryoDress)"/>
+          <!-- Chest Snowflake Brooch -->
+          <polygon points="130,132 138,144 130,156 122,144" fill="#38bdf8"/>
+          <polygon points="118,144 130,138 142,144 130,150" fill="#e0f2fe"/>
+
+          <!-- Cryo Crystal Bow Held in Hand -->
+          <path d="M168,110 Q228,175 168,245" fill="none" stroke="url(#iceBowGrad)" stroke-width="8" stroke-linecap="round"/>
+          <line x1="168" y1="112" x2="168" y2="243" stroke="#bae6fd" stroke-width="2"/>
+          <!-- Glowing Ice Arrow Nocked -->
+          <line x1="125" y1="178" x2="225" y2="178" stroke="#7dd3fc" stroke-width="4"/>
+          <polygon points="222,170 242,178 222,186" fill="#e0f2fe"/>
+        </svg>
+
+        <!-- Dark Shadow Silhouette Overlay that slowly fades away -->
+        <div id="unlockShadowMask" class="absolute inset-0 bg-slate-950 rounded-3xl transition-opacity duration-300" style="opacity: 1;"></div>
+      </div>
+    </div>
+
+    <div class="text-center mb-4 z-20 h-14 flex flex-col items-center justify-center">
+      <div id="unlockSubDesc" class="text-xs sm:text-sm text-sky-300 font-bold opacity-0 transition-opacity duration-700">
+        ❄️ Senjata Panah Kristal Es • Membekukan & Menjatuhkan Paku Es Raksasa!
+      </div>
+      <button id="btnContinueAfterUnlock" onclick="finishSkinUnlockCutscene()"
+        class="hidden mt-2 bg-gradient-to-r from-sky-400 to-blue-600 hover:from-sky-300 hover:to-blue-500 text-slate-950 font-display font-bold text-sm sm:text-base px-7 py-2.5 rounded-2xl shadow-xl transition active:scale-95">
+        Lanjutkan Berburu ✨
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================================
+    // TOAST HELPER
+    // ============================================================================
+    let toastTimer = null;
+    function showToastNotice(msg) {
+      const box = document.getElementById('toastNotice');
+      const label = document.getElementById('toastNoticeMsg');
+      label.textContent = msg;
+      box.classList.remove('opacity-0');
+      box.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.remove('opacity-100');
+        box.classList.add('opacity-0');
+      }, 2800);
+    }
+
+    // ============================================================================
+    // WEB AUDIO SYNTHESIZER (SFX + HUNT CHASE BGM WITH DUCKING + VICTORY FANFARE)
+    // ============================================================================
+    const AudioEngine = {
+      ctx: null,
+      bgmGain: null,
+      isHuntBgmPlaying: false,
+      bgmTimer: null,
+      bgmStep: 0,
+      maxBgmGain: 0.16,
+      musicVolumePercent: 100,
+
+      getEffectiveBgmVolume() {
+        return this.maxBgmGain * (this.musicVolumePercent / 100);
+      },
+
+      setMusicVolume(percent) {
+        const clamped = Math.max(0, Math.min(100, Number(percent) || 0));
+        this.musicVolumePercent = clamped;
+        if (this.ctx && this.bgmGain) {
+          const now = this.ctx.currentTime;
+          this.bgmGain.gain.cancelScheduledValues(now);
+          this.bgmGain.gain.setValueAtTime(this.getEffectiveBgmVolume(), now);
+        }
+      },
+
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AC();
+          this.bgmGain = this.ctx.createGain();
+          this.bgmGain.gain.setValueAtTime(this.getEffectiveBgmVolume(), this.ctx.currentTime);
+          this.bgmGain.connect(this.ctx.destination);
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+
+      duckBgm(durationSec = 0.45, duckRatio = 0.25) {
+        if (!this.ctx || !this.bgmGain || !this.isHuntBgmPlaying) return;
+        const targetNormal = this.getEffectiveBgmVolume();
+        if (targetNormal <= 0.0001) return;
+        const targetDuck = targetNormal * duckRatio;
+        const now = this.ctx.currentTime;
+        this.bgmGain.gain.cancelScheduledValues(now);
+        this.bgmGain.gain.setValueAtTime(this.bgmGain.gain.value, now);
+        this.bgmGain.gain.linearRampToValueAtTime(targetDuck, now + 0.02);
+        this.bgmGain.gain.setValueAtTime(targetDuck, now + Math.max(0.05, durationSec * 0.55));
+        this.bgmGain.gain.linearRampToValueAtTime(targetNormal, now + durationSec);
+      },
+
+      stopHuntBgm() {
+        this.isHuntBgmPlaying = false;
+        this.bgmStep = 0;
+        if (this.bgmTimer) {
+          clearInterval(this.bgmTimer);
+          this.bgmTimer = null;
+        }
+      },
+
+      startHuntBgm() {
+        this.stopHuntBgm();
+        this.init();
+        this.isHuntBgmPlaying = true;
+
+        const nowInit = this.ctx.currentTime;
+        this.bgmGain.gain.cancelScheduledValues(nowInit);
+        this.bgmGain.gain.setValueAtTime(this.getEffectiveBgmVolume(), nowInit);
+
+        const stepMs = 155;
+        const bassSeq = [
+          130.81, 0, 196.00, 0,  130.81, 0, 196.00, 0,
+          174.61, 0, 220.00, 0,  196.00, 0, 246.94, 0,
+          130.81, 0, 196.00, 0,  146.83, 0, 220.00, 0,
+          196.00, 0, 246.94, 196.00, 130.81, 0, 196.00, 0
+        ];
+        const brassSeq = [
+          523.25, 0, 659.25, 783.99,  659.25, 0, 523.25, 0,
+          698.46, 0, 880.00, 783.99,  659.25, 587.33, 523.25, 0,
+          587.33, 0, 783.99, 987.77,  880.00, 0, 698.46, 0,
+          783.99, 659.25, 587.33, 493.88, 523.25, 0, 783.99, 0
+        ];
+        const marimbaSeq = [
+          0, 1046.50, 0, 1318.51,  0, 1567.98, 0, 1318.51,
+          0, 1396.91, 0, 1760.00,  0, 1567.98, 0, 1318.51,
+          0, 1174.66, 0, 1567.98,  0, 1760.00, 0, 1396.91,
+          0, 1567.98, 1318.51, 1174.66, 0, 1046.50, 0, 0
+        ];
+
+        const playChaseStep = () => {
+          if (!this.isHuntBgmPlaying || !this.ctx) return;
+          if (this.ctx.state === 'suspended') this.ctx.resume();
+
+          const now = this.ctx.currentTime;
+          const idx = this.bgmStep % bassSeq.length;
+
+          const bassFreq = bassSeq[idx];
+          if (bassFreq > 0) {
+            const bOsc = this.ctx.createOscillator();
+            const bGain = this.ctx.createGain();
+            bOsc.type = 'triangle';
+            bOsc.frequency.setValueAtTime(bassFreq, now);
+            bGain.gain.setValueAtTime(0.001, now);
+            bGain.gain.linearRampToValueAtTime(0.22, now + 0.015);
+            bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+            bOsc.connect(bGain);
+            bGain.connect(this.bgmGain);
+            bOsc.start(now);
+            bOsc.stop(now + 0.15);
+          }
+
+          const brassFreq = brassSeq[idx];
+          if (brassFreq > 0) {
+            const brOsc = this.ctx.createOscillator();
+            const brFilter = this.ctx.createBiquadFilter();
+            const brGain = this.ctx.createGain();
+            brOsc.type = 'sawtooth';
+            brOsc.frequency.setValueAtTime(brassFreq, now);
+            brFilter.type = 'lowpass';
+            brFilter.frequency.setValueAtTime(2100, now);
+            brFilter.frequency.exponentialRampToValueAtTime(850, now + 0.15);
+
+            brGain.gain.setValueAtTime(0.001, now);
+            brGain.gain.linearRampToValueAtTime(0.16, now + 0.018);
+            brGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+            brOsc.connect(brFilter);
+            brFilter.connect(brGain);
+            brGain.connect(this.bgmGain);
+            brOsc.start(now);
+            brOsc.stop(now + 0.17);
+          }
+
+          const marFreq = marimbaSeq[idx];
+          if (marFreq > 0) {
+            const mOsc = this.ctx.createOscillator();
+            const mGain = this.ctx.createGain();
+            mOsc.type = 'sine';
+            mOsc.frequency.setValueAtTime(marFreq, now);
+            mGain.gain.setValueAtTime(0.001, now);
+            mGain.gain.linearRampToValueAtTime(0.14, now + 0.01);
+            mGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+            mOsc.connect(mGain);
+            mGain.connect(this.bgmGain);
+            mOsc.start(now);
+            mOsc.stop(now + 0.12);
+          }
+
+          this.bgmStep++;
+        };
+
+        playChaseStep();
+        this.bgmTimer = setInterval(playChaseStep, stepMs);
+      },
+
+      playShotgun(isCryo = false) {
+        this.init();
+        this.duckBgm(0.45, 0.18);
+        const now = this.ctx.currentTime;
+        const bufferSize = this.ctx.sampleRate * 0.36;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.22));
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(isCryo ? 2800 : 2100, now);
+        filter.frequency.exponentialRampToValueAtTime(220, now + 0.34);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.75, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+
+        const osc = this.ctx.createOscillator();
+        const oGain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(165, now);
+        osc.frequency.exponentialRampToValueAtTime(34, now + 0.22);
+        oGain.gain.setValueAtTime(0.68, now);
+        oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.connect(oGain);
+        oGain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+
+        if (isCryo) {
+          const chime = this.ctx.createOscillator();
+          const cGain = this.ctx.createGain();
+          chime.type = 'sine';
+          chime.frequency.setValueAtTime(1320, now);
+          chime.frequency.exponentialRampToValueAtTime(2093, now + 0.2);
+          cGain.gain.setValueAtTime(0.32, now);
+          cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          chime.connect(cGain);
+          cGain.connect(this.ctx.destination);
+          chime.start(now);
+          chime.stop(now + 0.23);
+        }
+      },
+
+      playDryClick() {
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(950, now);
+        osc.frequency.exponentialRampToValueAtTime(320, now + 0.045);
+        gain.gain.setValueAtTime(0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.055);
+      },
+
+      playReload() {
+        this.init();
+        this.duckBgm(0.5, 0.3);
+        const now = this.ctx.currentTime;
+        [0, 0.22].forEach((offset, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(idx === 0 ? 540 : 720, now + offset);
+          osc.frequency.exponentialRampToValueAtTime(200, now + offset + 0.09);
+          gain.gain.setValueAtTime(0.34, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.1);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.11);
+        });
+      },
+
+      playFootstep(isSprint) {
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(isSprint ? 120 : 95, now);
+        osc.frequency.exponentialRampToValueAtTime(44, now + 0.075);
+        gain.gain.setValueAtTime(isSprint ? 0.24 : 0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.085);
+      },
+
+      playSheepBaa(isDeath = false) {
+        this.init();
+        if (isDeath) this.duckBgm(0.6, 0.25);
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const lfo = this.ctx.createOscillator();
+        const lfoGain = this.ctx.createGain();
+        const filter = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+
+        const baseFreq = isDeath ? 315 : (225 + Math.random() * 60);
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(baseFreq, now);
+        if (isDeath) {
+          osc.frequency.linearRampToValueAtTime(baseFreq * 1.25, now + 0.12);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.55, now + 0.55);
+        } else {
+          osc.frequency.linearRampToValueAtTime(baseFreq * 0.88, now + 0.42);
+        }
+
+        lfo.frequency.value = 26;
+        lfoGain.gain.value = 18;
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+
+        filter.type = 'bandpass';
+        filter.frequency.value = 950;
+        filter.Q.value = 2.5;
+
+        gain.gain.setValueAtTime(isDeath ? 0.42 : 0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + (isDeath ? 0.58 : 0.45));
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        lfo.start(now);
+        osc.stop(now + 0.6);
+        lfo.stop(now + 0.6);
+      },
+
+      playIceSpikeCombo() {
+        this.init();
+        this.duckBgm(1.55, 0.15);
+        const now = this.ctx.currentTime;
+        const hoverDur = 0.85;
+
+        const chimeFreqs = [1567.98, 2093.0, 2637.02, 3135.96];
+        chimeFreqs.forEach((freq, idx) => {
+          const t = now + idx * 0.045;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.03, t + 0.45);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.22, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.52);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.55);
+        });
+
+        const swellOsc = this.ctx.createOscillator();
+        const swellGain = this.ctx.createGain();
+        swellOsc.type = 'sawtooth';
+        swellOsc.frequency.setValueAtTime(65, now);
+        swellOsc.frequency.exponentialRampToValueAtTime(210, now + hoverDur);
+
+        const swellFilter = this.ctx.createBiquadFilter();
+        swellFilter.type = 'lowpass';
+        swellFilter.frequency.setValueAtTime(180, now);
+        swellFilter.frequency.exponentialRampToValueAtTime(1400, now + hoverDur);
+
+        swellGain.gain.setValueAtTime(0.02, now);
+        swellGain.gain.linearRampToValueAtTime(0.32, now + hoverDur - 0.03);
+        swellGain.gain.exponentialRampToValueAtTime(0.001, now + hoverDur + 0.05);
+
+        swellOsc.connect(swellFilter);
+        swellFilter.connect(swellGain);
+        swellGain.connect(this.ctx.destination);
+        swellOsc.start(now);
+        swellOsc.stop(now + hoverDur + 0.06);
+
+        const dropStart = now + hoverDur;
+        const impactTime = dropStart + 0.18;
+
+        const sliceOsc = this.ctx.createOscillator();
+        const sliceGain = this.ctx.createGain();
+        sliceOsc.type = 'triangle';
+        sliceOsc.frequency.setValueAtTime(1400, dropStart);
+        sliceOsc.frequency.exponentialRampToValueAtTime(140, impactTime + 0.05);
+        sliceGain.gain.setValueAtTime(0.01, dropStart);
+        sliceGain.gain.linearRampToValueAtTime(0.36, dropStart + 0.08);
+        sliceGain.gain.exponentialRampToValueAtTime(0.001, impactTime + 0.08);
+        sliceOsc.connect(sliceGain);
+        sliceGain.connect(this.ctx.destination);
+        sliceOsc.start(dropStart);
+        sliceOsc.stop(impactTime + 0.09);
+
+        const boomOsc = this.ctx.createOscillator();
+        const boomGain = this.ctx.createGain();
+        boomOsc.type = 'sine';
+        boomOsc.frequency.setValueAtTime(140, impactTime);
+        boomOsc.frequency.exponentialRampToValueAtTime(28, impactTime + 0.55);
+        boomGain.gain.setValueAtTime(0.82, impactTime);
+        boomGain.gain.exponentialRampToValueAtTime(0.001, impactTime + 0.58);
+        boomOsc.connect(boomGain);
+        boomGain.connect(this.ctx.destination);
+        boomOsc.start(impactTime);
+        boomOsc.stop(impactTime + 0.6);
+
+        const shatterDur = 0.48;
+        const bufferSize = Math.floor(this.ctx.sampleRate * shatterDur);
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          const env = Math.exp(-i / (bufferSize * 0.25));
+          const sparkle = (i % 190 < 18) ? 1.4 : 0.65;
+          data[i] = (Math.random() * 2 - 1) * env * sparkle;
+        }
+        const shatterNoise = this.ctx.createBufferSource();
+        shatterNoise.buffer = buffer;
+
+        const hpFilter = this.ctx.createBiquadFilter();
+        hpFilter.type = 'highpass';
+        hpFilter.frequency.setValueAtTime(1650, impactTime);
+
+        const shatterGain = this.ctx.createGain();
+        shatterGain.gain.setValueAtTime(0.58, impactTime);
+        shatterGain.gain.exponentialRampToValueAtTime(0.001, impactTime + shatterDur);
+
+        shatterNoise.connect(hpFilter);
+        hpFilter.connect(shatterGain);
+        shatterGain.connect(this.ctx.destination);
+        shatterNoise.start(impactTime);
+      },
+
+      playVictory() {
+        this.init();
+        const now = this.ctx.currentTime;
+
+        const fanfareNotes = [
+          { freq: 392.00, time: 0.00, dur: 0.14 },
+          { freq: 493.88, time: 0.11, dur: 0.14 },
+          { freq: 587.33, time: 0.22, dur: 0.14 },
+          { freq: 783.99, time: 0.33, dur: 0.22 },
+          { freq: 659.25, time: 0.52, dur: 0.16 },
+          { freq: 783.99, time: 0.68, dur: 0.18 }
+        ];
+
+        fanfareNotes.forEach(n => {
+          const t = now + n.time;
+
+          const brOsc = this.ctx.createOscillator();
+          const brFilter = this.ctx.createBiquadFilter();
+          const brGain = this.ctx.createGain();
+          brOsc.type = 'sawtooth';
+          brOsc.frequency.setValueAtTime(n.freq, t);
+          brFilter.type = 'lowpass';
+          brFilter.frequency.setValueAtTime(2400, t);
+          brFilter.frequency.exponentialRampToValueAtTime(1100, t + n.dur);
+
+          brGain.gain.setValueAtTime(0.001, t);
+          brGain.gain.linearRampToValueAtTime(0.24, t + 0.02);
+          brGain.gain.exponentialRampToValueAtTime(0.001, t + n.dur + 0.03);
+
+          brOsc.connect(brFilter);
+          brFilter.connect(brGain);
+          brGain.connect(this.ctx.destination);
+          brOsc.start(t);
+          brOsc.stop(t + n.dur + 0.04);
+
+          const bellOsc = this.ctx.createOscillator();
+          const bellGain = this.ctx.createGain();
+          bellOsc.type = 'sine';
+          bellOsc.frequency.setValueAtTime(n.freq * 2, t);
+          bellGain.gain.setValueAtTime(0.001, t);
+          bellGain.gain.linearRampToValueAtTime(0.18, t + 0.01);
+          bellGain.gain.exponentialRampToValueAtTime(0.001, t + n.dur + 0.12);
+          bellOsc.connect(bellGain);
+          bellGain.connect(this.ctx.destination);
+          bellOsc.start(t);
+          bellOsc.stop(t + n.dur + 0.14);
+        });
+
+        const finaleStart = now + 0.88;
+        const finaleDur = 1.45;
+        const chordFreqs = [523.25, 659.25, 783.99, 1046.50];
+
+        chordFreqs.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const filter = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+
+          osc.type = idx === 3 ? 'triangle' : 'sawtooth';
+          osc.frequency.setValueAtTime(freq, finaleStart);
+
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(2600, finaleStart);
+          filter.frequency.exponentialRampToValueAtTime(950, finaleStart + finaleDur);
+
+          const peak = idx === 3 ? 0.26 : 0.18;
+          gain.gain.setValueAtTime(0.001, finaleStart);
+          gain.gain.linearRampToValueAtTime(peak, finaleStart + 0.035);
+          gain.gain.setValueAtTime(peak * 0.85, finaleStart + 0.55);
+          gain.gain.exponentialRampToValueAtTime(0.0008, finaleStart + finaleDur);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(finaleStart);
+          osc.stop(finaleStart + finaleDur + 0.02);
+        });
+
+        const timpOsc = this.ctx.createOscillator();
+        const timpGain = this.ctx.createGain();
+        timpOsc.type = 'sine';
+        timpOsc.frequency.setValueAtTime(130.81, finaleStart);
+        timpOsc.frequency.exponentialRampToValueAtTime(65.41, finaleStart + 0.65);
+        timpGain.gain.setValueAtTime(0.55, finaleStart);
+        timpGain.gain.exponentialRampToValueAtTime(0.001, finaleStart + 0.72);
+        timpOsc.connect(timpGain);
+        timpGain.connect(this.ctx.destination);
+        timpOsc.start(finaleStart);
+        timpOsc.stop(finaleStart + 0.75);
+      }
+    };
+
+    // ============================================================================
+    // CRYPTOGRAPHIC RNG
+    // ============================================================================
+    function secureRandomInt(max) {
+      if (max <= 1) return 0;
+      const arr = new Uint32Array(1);
+      const limit = Math.floor(0xFFFFFFFF / max) * max;
+      let val;
+      do {
+        window.crypto.getRandomValues(arr);
+        val = arr[0];
+      } while (val >= limit);
+      return val % max;
+    }
+
+    // ============================================================================
+    // GAME STATE & PARTICIPANT DATA
+    // ============================================================================
+    const MAP_SIZE = 300;
+    const HALF_MAP = MAP_SIZE / 2;
+
+    const MODE = {
+      INTRO: 'INTRO',
+      LOBBY: 'LOBBY',
+      PLAYING: 'PLAYING',
+      CUTSCENE: 'CUTSCENE',
+      VICTORY: 'VICTORY'
+    };
+
+    let currentMode = MODE.INTRO;
+    let selectedHunterSkin = 'classic';
+    let isAnastasyaUnlocked = false;
+    let participantNames = [];
+    let winnersHistory = [];
+    let sheepList = [];
+    let obstacles = [];
+    let particles = [];
+    let confettiPieces = [];
+    let flyingArrows = [];
+    let fallingIceSpikes = [];
+    let giantTreeVines = [];
+    let anastasyaHaloCrystals = [];
+    let anastasyaAnimRig = {
+      bodyPivot: null,
+      capeLeft: null,
+      capeRight: null,
+      hairLeft: null,
+      hairRight: null,
+      hairBack: null,
+      groundRuneOuter: null,
+      groundRuneInner: null,
+      crownHaloGroup: null,
+      auraLight: null,
+      sparkles: []
+    };
+    let fppBowAnimRig = {
+      nockedStar: null,
+      runeRing: null
+    };
+
+    const secretEggState = {
+      doorHp: 12,
+      maxDoorHp: 12,
+      doorDestroyed: false,
+      eggCollected: false,
+      doorMesh: null,
+      doorOverlayMeshes: [],
+      eggGroup: null,
+      eggLight: null
+    };
+
+    const player = {
+      x: 16,
+      z: 16,
+      y: 2.2,
+      yaw: 0,
+      pitch: 0,
+      radius: 1.05,
+      speed: 14,
+      sprintMult: 1.75,
+      isSprinting: false,
+      stepTimer: 0,
+      ammo: 6,
+      maxAmmo: 6,
+      isReloading: false,
+      reloadStartTime: 0,
+      reloadDurationMs: 1150,
+      reloadFallbackId: null,
+      recoilOffset: 0,
+      recoilPitch: 0,
+      muzzleTimer: 0
+    };
+
+    const keys = {};
+    const analogInput = { x: 0, y: 0, active: false, pointerId: null };
+    let isLooking = false;
+    let lastLookX = 0;
+    let lastLookY = 0;
+
+    // ============================================================================
+    // THREE.JS SCENE SETUP (300x300 SHADED TWILIGHT FOREST)
+    // ============================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#3b5978');
+    scene.fog = new THREE.FogExp2('#3b5978', 0.0055);
+
+    const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 450);
+    scene.add(camera);
+
+    const hemiLight = new THREE.HemisphereLight('#c7d2fe', '#1e3a2f', 0.58);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight('#fde68a', 0.85);
+    dirLight.position.set(75, 115, 65);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.camera.near = 10;
+    dirLight.shadow.camera.far = 360;
+    const dCam = 155;
+    dirLight.shadow.camera.left = -dCam;
+    dirLight.shadow.camera.right = dCam;
+    dirLight.shadow.camera.top = dCam;
+    dirLight.shadow.camera.bottom = -dCam;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+
+    // Ground
+    const groundGeo = new THREE.PlaneGeometry(MAP_SIZE, MAP_SIZE, 32, 32);
+    const groundMat = new THREE.MeshLambertMaterial({ color: '#2e8b57' });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    const patchColors = ['#15803d', '#34d399', '#65a30d', '#ca8a04', '#db2777'];
+    for (let i = 0; i < 160; i++) {
+      const pGeo = new THREE.CircleGeometry(2 + Math.random() * 4.5, 8);
+      const pMat = new THREE.MeshLambertMaterial({ color: patchColors[i % patchColors.length] });
+      const patch = new THREE.Mesh(pGeo, pMat);
+      patch.rotation.x = -Math.PI / 2;
+      patch.position.set(
+        (Math.random() - 0.5) * (MAP_SIZE - 12),
+        0.02,
+        (Math.random() - 0.5) * (MAP_SIZE - 12)
+      );
+      patch.receiveShadow = true;
+      scene.add(patch);
+    }
+
+    // Perimeter Walls
+    function buildArenaWalls() {
+      const wallMat = new THREE.MeshLambertMaterial({ color: '#d97706' });
+      const postMat = new THREE.MeshLambertMaterial({ color: '#dc2626' });
+      const wallHeight = 5;
+
+      const borders = [
+        { x: 0, z: -HALF_MAP, w: MAP_SIZE, d: 2 },
+        { x: 0, z: HALF_MAP, w: MAP_SIZE, d: 2 },
+        { x: -HALF_MAP, z: 0, w: 2, d: MAP_SIZE },
+        { x: HALF_MAP, z: 0, w: 2, d: MAP_SIZE }
+      ];
+      borders.forEach(b => {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(b.w, wallHeight, b.d), wallMat);
+        mesh.position.set(b.x, wallHeight / 2, b.z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        scene.add(mesh);
+      });
+
+      for (let i = -HALF_MAP; i <= HALF_MAP; i += 15) {
+        [
+          [i, -HALF_MAP], [i, HALF_MAP],
+          [-HALF_MAP, i], [HALF_MAP, i]
+        ].forEach(([px, pz]) => {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(2.6, 6.5, 2.6), postMat);
+          post.position.set(px, 3.25, pz);
+          post.castShadow = true;
+          post.receiveShadow = true;
+          scene.add(post);
+        });
+      }
+    }
+    buildArenaWalls();
+
+    // Giant Ancient Tree at Center (0, 0) with Hollow Secret Chamber & 12-Hit Camouflaged Door
+    function buildGiantCenterTree() {
+      const treeGroup = new THREE.Group();
+      treeGroup.position.set(0, 0, 0);
+
+      const barkMat = new THREE.MeshLambertMaterial({ color: '#5c2d16' });
+      const darkBarkMat = new THREE.MeshLambertMaterial({ color: '#451a03' });
+      const mossCamoMat = new THREE.MeshLambertMaterial({ color: '#15803d' });
+
+      const doorAngle = -Math.PI * 0.72;
+      const pillarCount = 8;
+      for (let i = 0; i < pillarCount; i++) {
+        const ang = doorAngle + ((i + 1) / pillarCount) * (Math.PI * 2);
+        if (i === pillarCount - 1) continue;
+
+        const px = Math.cos(ang) * 5.2;
+        const pz = Math.sin(ang) * 5.2;
+        const pillar = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 2.05, 34, 8), barkMat);
+        pillar.position.set(px, 17, pz);
+        pillar.castShadow = true;
+        pillar.receiveShadow = true;
+        treeGroup.add(pillar);
+      }
+
+      const upperTrunk = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 6.2, 28.5, 14), barkMat);
+      upperTrunk.position.y = 19.75;
+      upperTrunk.castShadow = true;
+      upperTrunk.receiveShadow = true;
+      treeGroup.add(upperTrunk);
+
+      const chamberFloor = new THREE.Mesh(
+        new THREE.CircleGeometry(4.4, 16),
+        new THREE.MeshLambertMaterial({ color: '#1e293b' })
+      );
+      chamberFloor.rotation.x = -Math.PI / 2;
+      chamberFloor.position.y = 0.08;
+      chamberFloor.receiveShadow = true;
+      treeGroup.add(chamberFloor);
+
+      const chamberGlow = new THREE.PointLight('#38bdf8', 1.4, 9);
+      chamberGlow.position.set(0, 2.8, 0);
+      treeGroup.add(chamberGlow);
+      secretEggState.eggLight = chamberGlow;
+
+      const pedestal = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.95, 1.35, 0.85, 12),
+        new THREE.MeshLambertMaterial({ color: '#334155' })
+      );
+      pedestal.position.set(0, 0.42, 0);
+      pedestal.receiveShadow = true;
+      treeGroup.add(pedestal);
+
+      // Glowing Cryo Easter Egg
+      const eggGroup = new THREE.Group();
+      eggGroup.position.set(0, 1.65, 0);
+
+      const eggShell = new THREE.Mesh(
+        new THREE.SphereGeometry(0.62, 16, 16),
+        new THREE.MeshLambertMaterial({
+          color: '#e0f2fe',
+          emissive: '#0284c7',
+          emissiveIntensity: 0.65
+        })
+      );
+      eggShell.scale.set(0.88, 1.28, 0.88);
+      eggGroup.add(eggShell);
+
+      const eggCrystalMat = new THREE.MeshBasicMaterial({ color: '#7dd3fc' });
+      for (let k = 0; k < 4; k++) {
+        const cAng = (k / 4) * Math.PI * 2;
+        const cShard = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), eggCrystalMat);
+        cShard.position.set(Math.cos(cAng) * 0.85, 0, Math.sin(cAng) * 0.85);
+        eggGroup.add(cShard);
+      }
+      treeGroup.add(eggGroup);
+      secretEggState.eggGroup = eggGroup;
+
+      // Camouflaged 12-Hit Bark Door
+      const doorX = Math.cos(doorAngle) * 5.25;
+      const doorZ = Math.sin(doorAngle) * 5.25;
+      const doorPivot = new THREE.Group();
+      doorPivot.position.set(doorX, 2.5, doorZ);
+      doorPivot.rotation.y = -doorAngle + Math.PI / 2;
+
+      const mainDoorSlab = new THREE.Mesh(
+        new THREE.BoxGeometry(3.2, 5.0, 1.15),
+        new THREE.MeshLambertMaterial({ color: '#562914' })
+      );
+      mainDoorSlab.castShadow = true;
+      mainDoorSlab.receiveShadow = true;
+      doorPivot.add(mainDoorSlab);
+
+      const camos = [];
+      for (let m = 0; m < 5; m++) {
+        const ridge = new THREE.Mesh(
+          new THREE.BoxGeometry(0.45, 4.4 - (m % 2) * 0.8, 0.28),
+          m % 2 === 0 ? darkBarkMat : mossCamoMat
+        );
+        ridge.position.set(-1.1 + m * 0.55, (m % 2 === 0 ? -0.2 : 0.25), 0.56);
+        doorPivot.add(ridge);
+        camos.push(ridge);
+      }
+      const camoBush = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15, 0), mossCamoMat);
+      camoBush.position.set(1.15, -1.75, 0.72);
+      doorPivot.add(camoBush);
+      camos.push(camoBush);
+
+      treeGroup.add(doorPivot);
+      secretEggState.doorMesh = doorPivot;
+      secretEggState.doorOverlayMeshes = camos;
+
+      // Buttress Roots
+      for (let i = 0; i < 8; i++) {
+        const ang = doorAngle + ((i + 0.5) / 8) * (Math.PI * 2);
+        const root = new THREE.Mesh(new THREE.BoxGeometry(2.2, 5.2, 6.2), darkBarkMat);
+        root.position.set(Math.cos(ang) * 5.3, 2.1, Math.sin(ang) * 5.3);
+        root.rotation.y = -ang + Math.PI / 2;
+        root.rotation.x = 0.35;
+        root.castShadow = true;
+        root.receiveShadow = true;
+        treeGroup.add(root);
+      }
+
+      // Canopy Layers
+      const canopyLayers = [
+        { x: 0, y: 35, z: 0, r: 17, color: '#10b981' },
+        { x: -10, y: 31, z: 7, r: 12, color: '#ec4899' },
+        { x: 11, y: 32, z: -6, r: 12.5, color: '#f59e0b' },
+        { x: -7, y: 33, z: -10, r: 11.5, color: '#3b82f6' },
+        { x: 8, y: 30, z: 10, r: 11.5, color: '#a855f7' },
+        { x: 0, y: 43, z: 0, r: 13, color: '#34d399' }
+      ];
+      canopyLayers.forEach(c => {
+        const crown = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(c.r, 1),
+          new THREE.MeshLambertMaterial({ color: c.color })
+        );
+        crown.position.set(c.x, c.y, c.z);
+        crown.castShadow = true;
+        crown.receiveShadow = true;
+        treeGroup.add(crown);
+      });
+
+      // Hanging Glowing Vines
+      const vineMat = new THREE.MeshLambertMaterial({ color: '#4ade80' });
+      const lanternMat = new THREE.MeshBasicMaterial({ color: '#fde047' });
+      for (let i = 0; i < 15; i++) {
+        const ang = i === 0 ? doorAngle : (i / 15) * Math.PI * 2;
+        const dist = i === 0 ? 5.95 : 10 + (i % 3) * 3.5;
+        const pivot = new THREE.Group();
+        pivot.position.set(Math.cos(ang) * dist, i === 0 ? 6.2 : 27, Math.sin(ang) * dist);
+
+        const len = i === 0 ? 3.8 : 6 + (i % 4) * 2.2;
+        const vine = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, len, 6), vineMat);
+        vine.position.y = -len / 2;
+        pivot.add(vine);
+
+        if (i !== 0) {
+          const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 8), lanternMat);
+          lantern.position.y = -len;
+          pivot.add(lantern);
+        }
+
+        treeGroup.add(pivot);
+        giantTreeVines.push({ pivot, phase: i * 0.7 });
+      }
+
+      scene.add(treeGroup);
+
+      for (let i = 0; i < pillarCount; i++) {
+        const ang = doorAngle + ((i + 1) / pillarCount) * (Math.PI * 2);
+        if (i === pillarCount - 1) continue;
+        obstacles.push({
+          x: Math.cos(ang) * 5.2,
+          z: Math.sin(ang) * 5.2,
+          radius: 1.95
+        });
+      }
+      obstacles.push({
+        x: doorX,
+        z: doorZ,
+        radius: 1.85,
+        isSecretDoor: true
+      });
+    }
+    buildGiantCenterTree();
+
+    // Forest Obstacles: Trees, Rocks, Fallen Logs & Ponds
+    function buildForestEnvironment() {
+      const treeLeafColors = ['#10b981', '#ec4899', '#f59e0b', '#3b82f6', '#a855f7', '#22c55e'];
+      const rockColors = ['#64748b', '#475569', '#94a3b8', '#57534e'];
+      const ponds = [];
+
+      const waterMat = new THREE.MeshLambertMaterial({ color: '#0284c7' });
+      const pondRimMat = new THREE.MeshLambertMaterial({ color: '#64748b' });
+      const lilyMat = new THREE.MeshLambertMaterial({ color: '#16a34a' });
+      const reedMat = new THREE.MeshLambertMaterial({ color: '#65a30d' });
+
+      for (let i = 0; i < 14; i++) {
+        let px, pz, valid;
+        const pr = 4.2 + Math.random() * 3.2;
+        let attempts = 0;
+        do {
+          valid = true;
+          px = (Math.random() - 0.5) * (MAP_SIZE - 34);
+          pz = (Math.random() - 0.5) * (MAP_SIZE - 34);
+          if (Math.hypot(px, pz) < pr + 20) valid = false;
+          for (const existing of ponds) {
+            if (Math.hypot(px - existing.x, pz - existing.z) < pr + existing.r + 8) {
+              valid = false;
+              break;
+            }
+          }
+          attempts++;
+        } while (!valid && attempts < 40);
+
+        if (!valid) continue;
+        ponds.push({ x: px, z: pz, r: pr });
+
+        const pondGroup = new THREE.Group();
+        pondGroup.position.set(px, 0, pz);
+
+        const water = new THREE.Mesh(new THREE.CylinderGeometry(pr, pr, 0.14, 20), waterMat);
+        water.position.y = 0.07;
+        water.receiveShadow = true;
+        pondGroup.add(water);
+
+        const rimCount = 12;
+        for (let k = 0; k < rimCount; k++) {
+          const ang = (k / rimCount) * Math.PI * 2;
+          const rimStone = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(0.65 + (k % 3) * 0.25, 0),
+            pondRimMat
+          );
+          rimStone.position.set(Math.cos(ang) * (pr + 0.2), 0.32, Math.sin(ang) * (pr + 0.2));
+          rimStone.castShadow = true;
+          rimStone.receiveShadow = true;
+          pondGroup.add(rimStone);
+        }
+
+        for (let l = 0; l < 3; l++) {
+          const lAng = Math.random() * Math.PI * 2;
+          const lDist = Math.random() * (pr * 0.6);
+          const lily = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.06, 10), lilyMat);
+          lily.position.set(Math.cos(lAng) * lDist, 0.16, Math.sin(lAng) * lDist);
+          pondGroup.add(lily);
+        }
+
+        for (let rIdx = 0; rIdx < 4; rIdx++) {
+          const rAng = (rIdx / 4) * Math.PI * 2 + 0.4;
+          const reed = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 1.9, 5), reedMat);
+          reed.position.set(Math.cos(rAng) * (pr - 0.3), 0.95, Math.sin(rAng) * (pr - 0.3));
+          reed.castShadow = true;
+          pondGroup.add(reed);
+        }
+
+        scene.add(pondGroup);
+        obstacles.push({ x: px, z: pz, radius: pr + 0.3, isPond: true });
+      }
+
+      const isBlockedByPondOrSpawn = (x, z, pad) => {
+        if (Math.hypot(x, z) < 16 + pad) return true;
+        if (Math.hypot(x - player.x, z - player.z) < 8 + pad) return true;
+        for (const p of ponds) {
+          if (Math.hypot(x - p.x, z - p.z) < p.r + pad + 1.5) return true;
+        }
+        return false;
+      };
+
+      // 110 Standing Colorful Trees
+      for (let i = 0; i < 110; i++) {
+        let x, z, attempts = 0;
+        do {
+          x = (Math.random() - 0.5) * (MAP_SIZE - 24);
+          z = (Math.random() - 0.5) * (MAP_SIZE - 24);
+          attempts++;
+        } while (isBlockedByPondOrSpawn(x, z, 2.2) && attempts < 30);
+
+        const scale = 0.9 + Math.random() * 0.75;
+        const group = new THREE.Group();
+        group.position.set(x, 0, z);
+
+        const trunk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.65 * scale, 0.95 * scale, 5 * scale, 8),
+          new THREE.MeshLambertMaterial({ color: '#6b3410' })
+        );
+        trunk.position.y = 2.5 * scale;
+        trunk.castShadow = true;
+        trunk.receiveShadow = true;
+        group.add(trunk);
+
+        const leafColor = treeLeafColors[i % treeLeafColors.length];
+        const foliage1 = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(3.2 * scale, 1),
+          new THREE.MeshLambertMaterial({ color: leafColor })
+        );
+        foliage1.position.y = 6.2 * scale;
+        foliage1.castShadow = true;
+        foliage1.receiveShadow = true;
+        group.add(foliage1);
+
+        const foliage2 = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(2.2 * scale, 1),
+          new THREE.MeshLambertMaterial({ color: leafColor })
+        );
+        foliage2.position.set(0.8 * scale, 8.4 * scale, 0.5 * scale);
+        foliage2.castShadow = true;
+        group.add(foliage2);
+
+        scene.add(group);
+        obstacles.push({ x, z, radius: 1.45 * scale });
+      }
+
+      // 45 Fallen Logs
+      const logBarkMat = new THREE.MeshLambertMaterial({ color: '#5c2d16' });
+      const mossMat = new THREE.MeshLambertMaterial({ color: '#15803d' });
+      for (let i = 0; i < 45; i++) {
+        let lx, lz, attempts = 0;
+        do {
+          lx = (Math.random() - 0.5) * (MAP_SIZE - 28);
+          lz = (Math.random() - 0.5) * (MAP_SIZE - 28);
+          attempts++;
+        } while (isBlockedByPondOrSpawn(lx, lz, 4.0) && attempts < 30);
+
+        const length = 5.5 + Math.random() * 3.5;
+        const logRadius = 0.65 + Math.random() * 0.25;
+        const angle = Math.random() * Math.PI;
+
+        const logGroup = new THREE.Group();
+        logGroup.position.set(lx, logRadius * 0.85, lz);
+        logGroup.rotation.y = angle;
+
+        const trunkMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(logRadius * 0.85, logRadius, length, 8),
+          logBarkMat
+        );
+        trunkMesh.rotation.z = Math.PI / 2;
+        trunkMesh.castShadow = true;
+        trunkMesh.receiveShadow = true;
+        logGroup.add(trunkMesh);
+
+        const mossPatch = new THREE.Mesh(
+          new THREE.BoxGeometry(length * 0.45, 0.25, logRadius * 1.1),
+          mossMat
+        );
+        mossPatch.position.set(0, logRadius * 0.8, 0);
+        logGroup.add(mossPatch);
+
+        scene.add(logGroup);
+
+        const steps = 4;
+        for (let s = 0; s < steps; s++) {
+          const offset = ((s / (steps - 1)) - 0.5) * (length * 0.78);
+          const ox = lx + Math.cos(angle) * offset;
+          const oz = lz - Math.sin(angle) * offset;
+          obstacles.push({ x: ox, z: oz, radius: logRadius * 1.15 });
+        }
+      }
+
+      // 135 Solid Rocks
+      for (let i = 0; i < 135; i++) {
+        let x, z, attempts = 0;
+        do {
+          x = (Math.random() - 0.5) * (MAP_SIZE - 22);
+          z = (Math.random() - 0.5) * (MAP_SIZE - 22);
+          attempts++;
+        } while (isBlockedByPondOrSpawn(x, z, 2.2) && attempts < 30);
+
+        const r = 1.2 + Math.random() * 1.9;
+        const rock = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(r, 0),
+          new THREE.MeshLambertMaterial({ color: rockColors[i % rockColors.length] })
+        );
+        rock.position.set(x, r * 0.6, z);
+        rock.rotation.set(Math.random(), Math.random(), Math.random());
+        rock.castShadow = true;
+        rock.receiveShadow = true;
+        scene.add(rock);
+
+        obstacles.push({ x, z, radius: r * 0.95 });
+      }
+    }
+    buildForestEnvironment();
+
+    // ============================================================================
+    // LOBBY 3D HUNTER CHARACTER MODELS (Classic Hunter & Secret Anastasya Skin)
+    // ============================================================================
+    const lobbyClassicGroup = new THREE.Group();
+    const lobbyAnastasyaGroup = new THREE.Group();
+
+    function buildLobbyHunters() {
+      // --- 1. CLASSIC HUNTER ---
+      const legMat = new THREE.MeshLambertMaterial({ color: '#1e3a8a' });
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.3, 0.45), legMat);
+      legL.position.set(-0.3, 0.65, 0);
+      legL.castShadow = true;
+      const legR = legL.clone();
+      legR.position.x = 0.3;
+      lobbyClassicGroup.add(legL, legR);
+
+      const torso = new THREE.Mesh(
+        new THREE.BoxGeometry(1.15, 1.4, 0.65),
+        new THREE.MeshLambertMaterial({ color: '#ea580c' })
+      );
+      torso.position.y = 2.0;
+      torso.castShadow = true;
+      lobbyClassicGroup.add(torso);
+
+      const head = new THREE.Mesh(
+        new THREE.BoxGeometry(0.85, 0.85, 0.85),
+        new THREE.MeshLambertMaterial({ color: '#ffdbac' })
+      );
+      head.position.y = 3.15;
+      head.castShadow = true;
+      lobbyClassicGroup.add(head);
+
+      const hatBrim = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.85, 0.85, 0.1, 16),
+        new THREE.MeshLambertMaterial({ color: '#78350f' })
+      );
+      hatBrim.position.y = 3.6;
+      const hatTop = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.5, 0.55, 0.45, 16),
+        new THREE.MeshLambertMaterial({ color: '#92400e' })
+      );
+      hatTop.position.y = 3.85;
+      lobbyClassicGroup.add(hatBrim, hatTop);
+
+      const classicGun = new THREE.Mesh(
+        new THREE.BoxGeometry(0.22, 0.24, 1.9),
+        new THREE.MeshLambertMaterial({ color: '#1e293b' })
+      );
+      classicGun.position.set(0.55, 2.15, 0.65);
+      lobbyClassicGroup.add(classicGun);
+
+      lobbyClassicGroup.position.set(16, 0, 10);
+      scene.add(lobbyClassicGroup);
+
+      // --- 2. SECRET ANASTASYA CRYO QUEEN SKIN ---
+      const royalWhiteMat = new THREE.MeshLambertMaterial({ color: '#f8fafc' });
+      const iceSilkMat = new THREE.MeshLambertMaterial({
+        color: '#e0f2fe',
+        emissive: '#0284c7',
+        emissiveIntensity: 0.16
+      });
+      const royalBlueMat = new THREE.MeshLambertMaterial({
+        color: '#1d4ed8',
+        emissive: '#1e3a8a',
+        emissiveIntensity: 0.25
+      });
+      const goldTrimMat = new THREE.MeshLambertMaterial({
+        color: '#fde047',
+        emissive: '#ca8a04',
+        emissiveIntensity: 0.25
+      });
+      const silverHairMat = new THREE.MeshLambertMaterial({
+        color: '#e2e8f0',
+        emissive: '#64748b',
+        emissiveIntensity: 0.15
+      });
+      const skinMat = new THREE.MeshLambertMaterial({ color: '#ffe4e6' });
+      const iceCyanMat = new THREE.MeshBasicMaterial({ color: '#38bdf8' });
+      const brightIceMat = new THREE.MeshBasicMaterial({ color: '#bae6fd' });
+
+      const runeOuter = new THREE.Mesh(
+        new THREE.RingGeometry(1.45, 1.65, 32),
+        new THREE.MeshBasicMaterial({ color: '#38bdf8', side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
+      );
+      runeOuter.rotation.x = -Math.PI / 2;
+      runeOuter.position.y = 0.05;
+
+      const runeInner = new THREE.Mesh(
+        new THREE.RingGeometry(0.85, 1.0, 6),
+        new THREE.MeshBasicMaterial({ color: '#bae6fd', side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+      );
+      runeInner.rotation.x = -Math.PI / 2;
+      runeInner.position.y = 0.06;
+
+      const frostDisc = new THREE.Mesh(
+        new THREE.CircleGeometry(1.5, 24),
+        new THREE.MeshBasicMaterial({ color: '#0284c7', transparent: true, opacity: 0.2 })
+      );
+      frostDisc.rotation.x = -Math.PI / 2;
+      frostDisc.position.y = 0.04;
+      lobbyAnastasyaGroup.add(runeOuter, runeInner, frostDisc);
+
+      const auraLight = new THREE.PointLight('#38bdf8', 1.6, 8.5);
+      auraLight.position.set(0, 2.4, 0.4);
+      lobbyAnastasyaGroup.add(auraLight);
+
+      const bodyPivot = new THREE.Group();
+      lobbyAnastasyaGroup.add(bodyPivot);
+
+      const innerSkirt = new THREE.Mesh(new THREE.ConeGeometry(0.96, 1.58, 16), royalBlueMat);
+      innerSkirt.position.y = 0.82;
+      innerSkirt.castShadow = true;
+
+      const midSkirt = new THREE.Mesh(new THREE.ConeGeometry(0.84, 1.38, 16), iceSilkMat);
+      midSkirt.position.set(0, 0.96, 0.05);
+      midSkirt.castShadow = true;
+
+      const frontApron = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.25, 0.14), royalWhiteMat);
+      frontApron.position.set(0, 1.05, 0.42);
+      frontApron.rotation.x = -0.22;
+
+      const waistBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.48, 0.14, 14), goldTrimMat);
+      waistBelt.position.y = 1.52;
+      bodyPivot.add(innerSkirt, midSkirt, frontApron, waistBelt);
+
+      const aTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.4, 1.05, 12), royalWhiteMat);
+      aTorso.position.y = 2.08;
+      aTorso.castShadow = true;
+
+      const collarTrim = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.045, 8, 16), goldTrimMat);
+      collarTrim.rotation.x = Math.PI / 2;
+      collarTrim.position.y = 2.58;
+
+      const broochCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), iceCyanMat);
+      broochCore.position.set(0, 2.28, 0.42);
+      const broochRing = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), brightIceMat);
+      broochRing.rotation.z = Math.PI / 4;
+      broochRing.position.set(0, 2.28, 0.4);
+      bodyPivot.add(aTorso, collarTrim, broochCore, broochRing);
+
+      const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 1.05, 8), iceSilkMat);
+      armL.position.set(-0.56, 2.12, 0.08);
+      armL.rotation.z = 0.24;
+      armL.rotation.x = -0.18;
+
+      const cuffL = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.035, 6, 12), iceCyanMat);
+      cuffL.rotation.x = Math.PI / 2;
+      cuffL.position.set(-0.68, 1.65, 0.18);
+
+      const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 1.05, 8), iceSilkMat);
+      armR.position.set(0.54, 2.18, 0.25);
+      armR.rotation.z = -0.28;
+      armR.rotation.x = -0.55;
+      bodyPivot.add(armL, cuffL, armR);
+
+      const capeMat = new THREE.MeshLambertMaterial({
+        color: '#2563eb',
+        emissive: '#1d4ed8',
+        emissiveIntensity: 0.35,
+        transparent: true,
+        opacity: 0.88
+      });
+      const capeLeft = new THREE.Mesh(new THREE.BoxGeometry(0.55, 2.35, 0.07), capeMat);
+      capeLeft.position.set(-0.34, 1.5, -0.42);
+      capeLeft.rotation.set(0.18, -0.12, 0.08);
+
+      const capeRight = new THREE.Mesh(new THREE.BoxGeometry(0.55, 2.35, 0.07), capeMat);
+      capeRight.position.set(0.34, 1.5, -0.42);
+      capeRight.rotation.set(0.18, 0.12, -0.08);
+      bodyPivot.add(capeLeft, capeRight);
+
+      const aHead = new THREE.Mesh(new THREE.SphereGeometry(0.44, 16, 16), skinMat);
+      aHead.scale.set(0.95, 1.04, 0.92);
+      aHead.position.y = 3.08;
+      aHead.castShadow = true;
+      bodyPivot.add(aHead);
+
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), iceCyanMat);
+      eyeL.position.set(-0.15, 3.08, 0.38);
+      const eyeR = eyeL.clone();
+      eyeR.position.x = 0.15;
+      bodyPivot.add(eyeL, eyeR);
+
+      const earGeo = new THREE.ConeGeometry(0.09, 0.34, 4);
+      const earL = new THREE.Mesh(earGeo, skinMat);
+      earL.position.set(-0.46, 3.1, -0.02);
+      earL.rotation.z = Math.PI / 2.3;
+      const earR = new THREE.Mesh(earGeo, skinMat);
+      earR.position.set(0.46, 3.1, -0.02);
+      earR.rotation.z = -Math.PI / 2.3;
+      bodyPivot.add(earL, earR);
+
+      const crownHair = new THREE.Mesh(new THREE.SphereGeometry(0.47, 14, 14), silverHairMat);
+      crownHair.position.set(0, 3.16, -0.05);
+
+      const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.88, 2.15, 0.22), silverHairMat);
+      hairBack.position.set(0, 2.22, -0.42);
+      hairBack.rotation.x = 0.12;
+
+      const hairLeft = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.35, 0.18), silverHairMat);
+      hairLeft.position.set(-0.42, 2.55, 0.16);
+
+      const hairRight = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.35, 0.18), silverHairMat);
+      hairRight.position.set(0.42, 2.55, 0.16);
+
+      const tiaraGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), iceCyanMat);
+      tiaraGem.position.set(0, 3.55, 0.34);
+
+      const sideBow = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.2, 0.14), royalBlueMat);
+      sideBow.position.set(-0.38, 3.44, -0.15);
+      sideBow.rotation.z = 0.35;
+      bodyPivot.add(crownHair, hairBack, hairLeft, hairRight, tiaraGem, sideBow);
+
+      const crownHaloGroup = new THREE.Group();
+      crownHaloGroup.position.set(0, 3.35, -0.58);
+      const haloRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.68, 0.022, 8, 24),
+        brightIceMat
+      );
+      crownHaloGroup.add(haloRing);
+      for (let h = 0; h < 6; h++) {
+        const hAng = (h / 6) * Math.PI * 2;
+        const spoke = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), iceCyanMat);
+        spoke.position.set(Math.cos(hAng) * 0.72, Math.sin(hAng) * 0.72, 0);
+        crownHaloGroup.add(spoke);
+      }
+      bodyPivot.add(crownHaloGroup);
+
+      anastasyaHaloCrystals = [];
+      for (let c = 0; c < 6; c++) {
+        const angle = (c / 6) * Math.PI * 2;
+        const crystal = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.16, 0),
+          c % 2 === 0 ? iceCyanMat : brightIceMat
+        );
+        crystal.scale.set(0.75, 1.65, 0.75);
+        const radius = 1.05 + (c % 2) * 0.22;
+        const baseY = 1.4 + (c % 3) * 0.95;
+        crystal.position.set(Math.cos(angle) * radius, baseY, Math.sin(angle) * radius);
+        lobbyAnastasyaGroup.add(crystal);
+        anastasyaHaloCrystals.push({ mesh: crystal, angle, radius, baseY });
+      }
+
+      const lobbySparkles = [];
+      for (let sp = 0; sp < 18; sp++) {
+        const spark = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.055, 0),
+          sp % 2 === 0 ? brightIceMat : iceCyanMat
+        );
+        const sAng = Math.random() * Math.PI * 2;
+        const sRad = 0.4 + Math.random() * 1.15;
+        spark.position.set(Math.cos(sAng) * sRad, Math.random() * 4.2, Math.sin(sAng) * sRad);
+        lobbyAnastasyaGroup.add(spark);
+        lobbySparkles.push({
+          mesh: spark,
+          angle: sAng,
+          radius: sRad,
+          speedY: 0.7 + Math.random() * 0.9,
+          spin: (Math.random() - 0.5) * 5
+        });
+      }
+
+      const lobbyBowGroup = new THREE.Group();
+      const bowArc = new THREE.Mesh(
+        new THREE.TorusGeometry(0.86, 0.06, 8, 24, Math.PI),
+        iceCyanMat
+      );
+      bowArc.rotation.z = -Math.PI / 2;
+      const bowInnerArc = new THREE.Mesh(
+        new THREE.TorusGeometry(0.76, 0.03, 8, 20, Math.PI),
+        brightIceMat
+      );
+      bowInnerArc.rotation.z = -Math.PI / 2;
+      const bowString = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.014, 0.014, 1.72, 6),
+        brightIceMat
+      );
+      const lobbyArrow = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.024, 0.024, 1.5, 6),
+        brightIceMat
+      );
+      lobbyArrow.rotation.x = Math.PI / 2;
+      lobbyArrow.position.z = 0.25;
+      const lobbyArrowTip = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.11, 0),
+        iceCyanMat
+      );
+      lobbyArrowTip.position.z = 1.0;
+      lobbyBowGroup.add(bowArc, bowInnerArc, bowString, lobbyArrow, lobbyArrowTip);
+      lobbyBowGroup.position.set(0.64, 2.15, 0.58);
+      bodyPivot.add(lobbyBowGroup);
+
+      anastasyaAnimRig = {
+        bodyPivot,
+        capeLeft,
+        capeRight,
+        hairLeft,
+        hairRight,
+        hairBack,
+        groundRuneOuter: runeOuter,
+        groundRuneInner: runeInner,
+        crownHaloGroup,
+        auraLight,
+        sparkles: lobbySparkles
+      };
+
+      lobbyAnastasyaGroup.position.set(16, 0, 10);
+      lobbyAnastasyaGroup.visible = false;
+      scene.add(lobbyAnastasyaGroup);
+    }
+    buildLobbyHunters();
+
+    // ============================================================================
+    // FPP WEAPON VIEWMODELS (Classic Shotgun & Anastasya Cryo Ice Bow)
+    // ============================================================================
+    const gunGroup = new THREE.Group();
+    const gunBarrelMat = new THREE.MeshLambertMaterial({ color: '#1e293b' });
+    const gunWoodMat = new THREE.MeshLambertMaterial({ color: '#92400e' });
+
+    const barrel1 = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.15, 12), gunBarrelMat);
+    barrel1.rotation.x = Math.PI / 2;
+    barrel1.position.set(0, 0.04, -0.55);
+
+    const barrel2 = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.15, 12), gunBarrelMat);
+    barrel2.rotation.x = Math.PI / 2;
+    barrel2.position.set(0, -0.02, -0.55);
+
+    const pumpHandle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.36), gunWoodMat);
+    pumpHandle.position.set(0, -0.04, -0.45);
+
+    const stock = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 0.45), gunWoodMat);
+    stock.position.set(0, -0.06, 0.05);
+
+    const muzzleFlashMat = new THREE.MeshBasicMaterial({ color: '#fef08a', transparent: true, opacity: 0.9 });
+    const muzzleFlashMesh = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), muzzleFlashMat);
+    muzzleFlashMesh.position.set(0, 0.02, -1.22);
+    muzzleFlashMesh.visible = false;
+
+    gunGroup.add(barrel1, barrel2, pumpHandle, stock, muzzleFlashMesh);
+    gunGroup.position.set(0.36, -0.34, -0.52);
+    gunGroup.visible = false;
+    camera.add(gunGroup);
+
+    // Cryo Ice Bow Viewmodel for Anastasya Skin
+    const bowGroup = new THREE.Group();
+    const bowLimbMat = new THREE.MeshLambertMaterial({
+      color: '#e0f2fe',
+      emissive: '#0284c7',
+      emissiveIntensity: 0.72
+    });
+    const bowCrystalMat = new THREE.MeshBasicMaterial({ color: '#38bdf8' });
+    const bowBrightMat = new THREE.MeshBasicMaterial({ color: '#bae6fd' });
+
+    const bowLimb = new THREE.Mesh(
+      new THREE.TorusGeometry(0.46, 0.026, 8, 24, Math.PI),
+      bowLimbMat
+    );
+    bowLimb.rotation.z = -Math.PI / 2;
+    bowLimb.rotation.y = Math.PI / 2;
+
+    const bowInnerLimb = new THREE.Mesh(
+      new THREE.TorusGeometry(0.4, 0.012, 8, 20, Math.PI),
+      bowCrystalMat
+    );
+    bowInnerLimb.rotation.z = -Math.PI / 2;
+    bowInnerLimb.rotation.y = Math.PI / 2;
+
+    const bowStringMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.006, 0.006, 0.92, 6),
+      bowBrightMat
+    );
+
+    const topCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), bowCrystalMat);
+    topCrystal.position.set(0, 0.47, 0);
+    const botCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), bowCrystalMat);
+    botCrystal.position.set(0, -0.47, 0);
+
+    const fppRuneRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.11, 0.135, 6),
+      new THREE.MeshBasicMaterial({ color: '#7dd3fc', side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+    );
+    fppRuneRing.position.set(0, 0, -0.36);
+
+    const nockedArrowGroup = new THREE.Group();
+    const nockedShaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.012, 0.012, 0.85, 8),
+      new THREE.MeshBasicMaterial({ color: '#7dd3fc' })
+    );
+    nockedShaft.rotation.x = Math.PI / 2;
+    const nockedTip = new THREE.Mesh(
+      new THREE.ConeGeometry(0.036, 0.14, 6),
+      new THREE.MeshBasicMaterial({ color: '#ffffff' })
+    );
+    nockedTip.rotation.x = -Math.PI / 2;
+    nockedTip.position.z = -0.46;
+    const nockedStar = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.048, 0),
+      bowCrystalMat
+    );
+    nockedStar.position.z = -0.46;
+    nockedArrowGroup.add(nockedShaft, nockedTip, nockedStar);
+    nockedArrowGroup.position.set(0, 0, -0.18);
+
+    fppBowAnimRig = { nockedStar, runeRing: fppRuneRing };
+
+    bowGroup.add(bowLimb, bowInnerLimb, bowStringMesh, topCrystal, botCrystal, fppRuneRing, nockedArrowGroup);
+    bowGroup.position.set(0.32, -0.22, -0.55);
+    bowGroup.rotation.z = 0.22;
+    bowGroup.visible = false;
+    camera.add(bowGroup);
+
+    function applyHunterSkinVisuals() {
+      const isAnastasya = selectedHunterSkin === 'anastasya';
+      lobbyClassicGroup.visible = !isAnastasya && currentMode === MODE.LOBBY;
+      lobbyAnastasyaGroup.visible = isAnastasya && currentMode === MODE.LOBBY;
+
+      const cryoScreenAura = document.getElementById('cryoScreenAura');
+      if (currentMode === MODE.PLAYING) {
+        gunGroup.visible = !isAnastasya;
+        bowGroup.visible = isAnastasya;
+        if (cryoScreenAura) cryoScreenAura.classList.toggle('hidden', !isAnastasya);
+      } else {
+        gunGroup.visible = false;
+        bowGroup.visible = false;
+        if (cryoScreenAura) cryoScreenAura.classList.add('hidden');
+      }
+
+      const weaponLabel = document.getElementById('hudWeaponLabel');
+      if (weaponLabel) {
+        weaponLabel.textContent = isAnastasya ? 'Panah Kristal Es' : 'Peluru Shotgun';
+      }
+    }
+
+    function selectHunterSkin(skinId) {
+      if (skinId === 'anastasya' && !isAnastasyaUnlocked) {
+        showToastNotice('🔒 Skin ini masih terkunci.');
+        return;
+      }
+
+      selectedHunterSkin = skinId;
+      applyHunterSkinVisuals();
+
+      const btnClassic = document.getElementById('btnSkinClassic');
+      const btnAnastasya = document.getElementById('btnSkinAnastasya');
+      const titleEl = document.getElementById('lobbySkinTitle');
+      const subEl = document.getElementById('lobbySkinSub');
+
+      if (skinId === 'anastasya') {
+        btnAnastasya.className = 'px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition bg-gradient-to-r from-sky-400 to-blue-600 text-slate-950 shadow-lg flex items-center gap-1';
+        btnClassic.className = 'px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition text-slate-300 hover:bg-slate-800';
+        titleEl.textContent = 'SKIN AKTIF: ❄️ ANASTASYA (CRYO QUEEN)';
+        titleEl.className = 'text-xs font-bold text-sky-300';
+        subEl.textContent = '🏹 Senjata: Panah Kristal Es & Paku Es Raksasa';
+      } else {
+        btnClassic.className = 'px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition bg-amber-500 text-slate-950 shadow';
+        if (isAnastasyaUnlocked) {
+          btnAnastasya.className = 'px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition text-sky-200 hover:bg-slate-800 flex items-center gap-1';
+        } else {
+          btnAnastasya.className = 'px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition text-slate-400 hover:bg-slate-800 flex items-center gap-1';
+        }
+        titleEl.textContent = 'SKIN AKTIF: 🤠 PEMBURU KLASIK';
+        titleEl.className = 'text-xs font-bold text-emerald-400';
+        subEl.textContent = 'Senjata: Shotgun Laras Ganda';
+      }
+    }
+
+    // Dramatic Entrance Cutscene when Secret Egg is Claimed
+    let unlockCutsceneTimer = 0;
+
+    function unlockSecretAnastasyaSkin() {
+      if (isAnastasyaUnlocked) return;
+      isAnastasyaUnlocked = true;
+      secretEggState.eggCollected = true;
+      if (secretEggState.eggGroup) secretEggState.eggGroup.visible = false;
+
+      const labelEl = document.getElementById('btnSkinAnastasyaLabel');
+      if (labelEl) labelEl.textContent = '❄️ Anastasya (Cryo)';
+
+      selectHunterSkin('anastasya');
+
+      currentMode = MODE.CUTSCENE;
+      unlockCutsceneTimer = 0;
+
+      AudioEngine.duckBgm(1.8, 0.12);
+      AudioEngine.playVictory();
+      spawnWoolBurst(0, 1.8, 0, 'rainbow');
+
+      const overlay = document.getElementById('skinUnlockOverlay');
+      const stage = document.getElementById('unlockCharacterStage');
+      const mask = document.getElementById('unlockShadowMask');
+      const title = document.getElementById('unlockMainTitle');
+      const topTag = document.getElementById('unlockTopTag');
+      const subDesc = document.getElementById('unlockSubDesc');
+      const btnContinue = document.getElementById('btnContinueAfterUnlock');
+      const aura = document.getElementById('unlockAuraGlow');
+      const radialBurst = document.getElementById('unlockRadialBurst');
+      const sparklesBox = document.getElementById('unlockSparklesContainer');
+
+      stage.style.transform = 'translateX(-115%)';
+      mask.style.opacity = '1';
+      title.textContent = '???';
+      title.className = 'font-display text-2xl sm:text-4xl font-bold text-slate-400 tracking-widest transition-all duration-700';
+      topTag.textContent = '❄️ SESUATU TERBANGUN...';
+      subDesc.style.opacity = '0';
+      btnContinue.classList.add('hidden');
+      aura.className = 'absolute w-64 h-64 sm:w-80 sm:h-80 rounded-full bg-sky-500/10 blur-3xl transition-all duration-1000';
+      if (radialBurst) radialBurst.style.opacity = '0';
+      if (sparklesBox) sparklesBox.style.opacity = '0';
+
+      overlay.classList.remove('hidden');
+    }
+
+    function updateSkinUnlockCutscene(dt) {
+      unlockCutsceneTimer += dt;
+
+      const stage = document.getElementById('unlockCharacterStage');
+      const mask = document.getElementById('unlockShadowMask');
+      const title = document.getElementById('unlockMainTitle');
+      const topTag = document.getElementById('unlockTopTag');
+      const subDesc = document.getElementById('unlockSubDesc');
+      const btnContinue = document.getElementById('btnContinueAfterUnlock');
+      const aura = document.getElementById('unlockAuraGlow');
+      const radialBurst = document.getElementById('unlockRadialBurst');
+      const sparklesBox = document.getElementById('unlockSparklesContainer');
+
+      const walkDuration = 2.4;
+      const walkProgress = Math.min(1, unlockCutsceneTimer / walkDuration);
+      const easeOut = 1 - Math.pow(1 - walkProgress, 3);
+      const xPos = -115 * (1 - easeOut);
+      const stepBob = walkProgress < 1
+        ? Math.abs(Math.sin(unlockCutsceneTimer * 11)) * 10
+        : Math.sin(unlockCutsceneTimer * 3.2) * 5;
+      stage.style.transform = `translate(${xPos}%, ${-stepBob}px)`;
+
+      if (unlockCutsceneTimer >= 1.6) {
+        const fadeProgress = Math.min(1, (unlockCutsceneTimer - 1.6) / 2.6);
+        mask.style.opacity = String(Math.max(0, 1 - fadeProgress));
+
+        if (fadeProgress > 0.45 && title.textContent === '???') {
+          topTag.textContent = '✨ SKIN RAHASIA TERBUKA!';
+          title.textContent = '❄️ ANASTASYA — CRYO QUEEN';
+          title.className = 'font-display text-2xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-white via-sky-300 to-blue-400 tracking-wide drop-shadow-[0_0_24px_rgba(56,189,248,0.9)]';
+          aura.className = 'absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-sky-400/40 blur-3xl transition-all duration-1000';
+          if (radialBurst) radialBurst.style.opacity = '1';
+          if (sparklesBox) sparklesBox.style.opacity = '1';
+        }
+      }
+
+      if (unlockCutsceneTimer >= 4.3 && btnContinue.classList.contains('hidden')) {
+        subDesc.style.opacity = '1';
+        btnContinue.classList.remove('hidden');
+      }
+    }
+
+    function finishSkinUnlockCutscene() {
+      document.getElementById('skinUnlockOverlay').classList.add('hidden');
+      currentMode = MODE.PLAYING;
+      nockedArrowGroup.visible = true;
+      applyHunterSkinVisuals();
+    }
+
+    function hitSecretDoor() {
+      if (secretEggState.doorDestroyed) return;
+      secretEggState.doorHp--;
+
+      const doorPos = secretEggState.doorMesh.position;
+      spawnWoolBurst(doorPos.x, 2.2, doorPos.z, 'black');
+      secretEggState.doorMesh.rotation.z = (Math.random() - 0.5) * 0.14;
+      setTimeout(() => {
+        if (secretEggState.doorMesh) secretEggState.doorMesh.rotation.z = 0;
+      }, 90);
+
+      if (secretEggState.doorHp <= 0) {
+        secretEggState.doorDestroyed = true;
+        secretEggState.doorMesh.visible = false;
+
+        const doorObsIdx = obstacles.findIndex(o => o.isSecretDoor);
+        if (doorObsIdx !== -1) obstacles.splice(doorObsIdx, 1);
+
+        AudioEngine.duckBgm(1.5, 0.18);
+        AudioEngine.playVictory();
+        spawnWoolBurst(doorPos.x, 2.5, doorPos.z, 'rainbow');
+
+        const container = document.getElementById('elimPopupContainer');
+        container.innerHTML = '';
+        const banner = document.createElement('div');
+        banner.className = 'kill-banner-anim fixed left-1/2 bg-slate-950/95 border-2 border-amber-400 text-white px-6 py-3 rounded-2xl shadow-2xl text-center';
+        banner.innerHTML = `
+          <div class="text-xs font-black text-amber-400 uppercase tracking-wider">🚪 PINTU HANCUR!</div>
+          <div class="font-display text-lg font-bold text-sky-300">Masuk ke dalam untuk menyentuh Telur Misterius!</div>
+        `;
+        container.appendChild(banner);
+        setTimeout(() => { if (banner.parentNode) banner.remove(); }, 2800);
+      } else {
+        const container = document.getElementById('elimPopupContainer');
+        container.innerHTML = '';
+        const crackToast = document.createElement('div');
+        crackToast.className = 'kill-banner-anim fixed left-1/2 bg-slate-950/85 border border-amber-500/70 text-amber-200 px-4 py-1.5 rounded-xl text-xs font-bold shadow-lg';
+        crackToast.textContent = `🪵 Kayu berongga retak... (${secretEggState.maxDoorHp - secretEggState.doorHp}/12)`;
+        container.appendChild(crackToast);
+        setTimeout(() => { if (crackToast.parentNode) crackToast.remove(); }, 1100);
+      }
+    }
+
+    // ============================================================================
+    // SHEEP CREATION, FLOATING 3D NAME TAG, & AI
+    // ============================================================================
+    function createFloatingNameSprite(name, type) {
+      const tagCanvas = document.createElement('canvas');
+      tagCanvas.width = 512;
+      tagCanvas.height = 128;
+      const tCtx = tagCanvas.getContext('2d');
+
+      tCtx.fillStyle = 'rgba(9, 13, 22, 0.92)';
+      tCtx.strokeStyle = type === 'rainbow' ? '#38bdf8' : '#f43f5e';
+      tCtx.lineWidth = 8;
+      tCtx.beginPath();
+      tCtx.roundRect(16, 16, 480, 96, 28);
+      tCtx.fill();
+      tCtx.stroke();
+
+      tCtx.fillStyle = '#facc15';
+      tCtx.font = '900 44px Inter, sans-serif';
+      tCtx.textAlign = 'center';
+      tCtx.textBaseline = 'middle';
+      const display = name.length > 18 ? name.slice(0, 17) + '…' : name;
+      tCtx.fillText(`💀 ${display}`, 256, 66);
+
+      const texture = new THREE.CanvasTexture(tagCanvas);
+      const spriteMat = new THREE.SpriteMaterial({ map: texture, transparent: true });
+      const sprite = new THREE.Sprite(spriteMat);
+      sprite.scale.set(4.6, 1.15, 1);
+      sprite.position.set(0, 3.2, 0);
+      sprite.visible = false;
+      return sprite;
+    }
+
+    function createSheepMesh(name, type) {
+      const group = new THREE.Group();
+
+      const woolColor = type === 'black' ? '#1e293b' : (type === 'rainbow' ? '#f43f5e' : '#f8fafc');
+      const woolMat = new THREE.MeshLambertMaterial({ color: woolColor });
+      const skinMat = new THREE.MeshLambertMaterial({ color: type === 'black' ? '#0f172a' : '#fed7aa' });
+
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.25, 2.1), woolMat);
+      body.position.y = 1.25;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      group.add(body);
+
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.95), skinMat);
+      head.position.set(0, 1.65, 1.25);
+      head.castShadow = true;
+      group.add(head);
+
+      const crown = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.35, 0.95), woolMat);
+      crown.position.set(0, 2.15, 1.22);
+      crown.castShadow = true;
+      group.add(crown);
+
+      const eyeMat = new THREE.MeshBasicMaterial({ color: '#09090b' });
+      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.1), eyeMat);
+      eyeL.position.set(-0.26, 1.72, 1.72);
+      const eyeR = eyeL.clone();
+      eyeR.position.x = 0.26;
+      group.add(eyeL, eyeR);
+
+      const legGeo = new THREE.BoxGeometry(0.3, 0.75, 0.3);
+      const legs = [];
+      [
+        [-0.45, 0.38, 0.65],
+        [0.45, 0.38, 0.65],
+        [-0.45, 0.38, -0.65],
+        [0.45, 0.38, -0.65]
+      ].forEach(([lx, ly, lz]) => {
+        const leg = new THREE.Mesh(legGeo, skinMat);
+        leg.position.set(lx, ly, lz);
+        leg.castShadow = true;
+        group.add(leg);
+        legs.push(leg);
+      });
+
+      const nameSprite = createFloatingNameSprite(name, type);
+      group.add(nameSprite);
+
+      const iceBlockMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(2.1, 2.7, 2.6),
+        new THREE.MeshLambertMaterial({
+          color: '#7dd3fc',
+          emissive: '#0284c7',
+          emissiveIntensity: 0.35,
+          transparent: true,
+          opacity: 0.62
+        })
+      );
+      iceBlockMesh.position.set(0, 1.35, 0.2);
+      iceBlockMesh.visible = false;
+      group.add(iceBlockMesh);
+
+      return { group, body, crown, woolMat, legs, nameSprite, iceBlockMesh };
+    }
+
+    function spawnSheepForRound() {
+      sheepList.forEach(s => scene.remove(s.mesh.group));
+      sheepList = [];
+
+      flyingArrows.forEach(a => scene.remove(a.mesh));
+      flyingArrows = [];
+      fallingIceSpikes.forEach(sp => scene.remove(sp.mesh));
+      fallingIceSpikes = [];
+
+      const total = participantNames.length;
+      const rainbowIndex = secureRandomInt(total);
+
+      participantNames.forEach((name, idx) => {
+        let type = 'white';
+        if (idx === rainbowIndex) {
+          type = 'rainbow';
+        } else {
+          type = secureRandomInt(2) === 0 ? 'black' : 'white';
+        }
+
+        const mesh = createSheepMesh(name, type);
+        let x, z, valid;
+        let attempts = 0;
+        do {
+          valid = true;
+          x = (Math.random() - 0.5) * (MAP_SIZE - 26);
+          z = (Math.random() - 0.5) * (MAP_SIZE - 26);
+          if (Math.hypot(x - player.x, z - player.z) < 16) valid = false;
+          if (Math.hypot(x, z) < 12) valid = false;
+          for (const obs of obstacles) {
+            if (Math.hypot(x - obs.x, z - obs.z) < obs.radius + 1.8) {
+              valid = false;
+              break;
+            }
+          }
+          attempts++;
+        } while (!valid && attempts < 45);
+
+        mesh.group.position.set(x, 0, z);
+        scene.add(mesh.group);
+
+        const angle = Math.random() * Math.PI * 2;
+        const baseSpeed = type === 'rainbow' ? 9.5 : (6.5 + Math.random() * 2.5);
+
+        sheepList.push({
+          id: idx,
+          name,
+          type,
+          mesh,
+          x,
+          z,
+          vx: Math.cos(angle) * baseSpeed,
+          vz: Math.sin(angle) * baseSpeed,
+          speed: baseSpeed,
+          radius: 1.25,
+          alive: true,
+          frozen: false,
+          deathTimer: 0,
+          walkPhase: Math.random() * Math.PI * 2,
+          changeDirTimer: 1 + Math.random() * 2.5,
+          bleatTimer: 2 + Math.random() * 6,
+          hue: Math.random()
+        });
+      });
+    }
+
+    function resolveSolidCollisions(entity) {
+      const limit = HALF_MAP - 2.5;
+      if (entity.x < -limit) { entity.x = -limit; if (entity.vx) entity.vx = Math.abs(entity.vx); }
+      if (entity.x > limit) { entity.x = limit; if (entity.vx) entity.vx = -Math.abs(entity.vx); }
+      if (entity.z < -limit) { entity.z = -limit; if (entity.vz) entity.vz = Math.abs(entity.vz); }
+      if (entity.z > limit) { entity.z = limit; if (entity.vz) entity.vz = -Math.abs(entity.vz); }
+
+      for (const obs of obstacles) {
+        const dx = entity.x - obs.x;
+        const dz = entity.z - obs.z;
+        const dist = Math.hypot(dx, dz);
+        const minDist = entity.radius + obs.radius;
+        if (dist < minDist && dist > 0.0001) {
+          const nx = dx / dist;
+          const nz = dz / dist;
+          entity.x = obs.x + nx * minDist;
+          entity.z = obs.z + nz * minDist;
+          if (entity.vx !== undefined) {
+            const dot = entity.vx * nx + entity.vz * nz;
+            if (dot < 0) {
+              entity.vx -= 2 * dot * nx;
+              entity.vz -= 2 * dot * nz;
+            }
+          }
+        }
+      }
+    }
+
+    // ============================================================================
+    // SHOOTING, CRYO ARROW + GIANT FALLING ICE SPIKE, RELOAD & POPUPS
+    // ============================================================================
+    const raycaster = new THREE.Raycaster();
+
+    function spawnCryoArrowProjectile(targetPoint, hitSheep, hitSecretDoorFlag, hitSecretEggFlag) {
+      const arrowGroup = new THREE.Group();
+      const shaft = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.04, 0.04, 1.65, 8),
+        new THREE.MeshBasicMaterial({ color: '#38bdf8' })
+      );
+      shaft.rotation.x = Math.PI / 2;
+      const tip = new THREE.Mesh(
+        new THREE.ConeGeometry(0.11, 0.35, 6),
+        new THREE.MeshBasicMaterial({ color: '#e0f2fe' })
+      );
+      tip.rotation.x = -Math.PI / 2;
+      tip.position.z = -0.9;
+      arrowGroup.add(shaft, tip);
+
+      const startPos = new THREE.Vector3();
+      bowGroup.getWorldPosition(startPos);
+      arrowGroup.position.copy(startPos);
+      arrowGroup.lookAt(targetPoint);
+      scene.add(arrowGroup);
+
+      flyingArrows.push({
+        mesh: arrowGroup,
+        start: startPos.clone(),
+        end: targetPoint.clone(),
+        progress: 0,
+        speed: 4.8,
+        hitSheep,
+        hitSecretDoorFlag,
+        hitSecretEggFlag
+      });
+    }
+
+    function freezeSheepAndDropIceSpike(sheep) {
+      if (!sheep.alive || sheep.frozen) return;
+      sheep.frozen = true;
+      sheep.vx = 0;
+      sheep.vz = 0;
+      sheep.mesh.iceBlockMesh.visible = true;
+
+      AudioEngine.playSheepBaa(false);
+      AudioEngine.playIceSpikeCombo();
+      spawnWoolBurst(sheep.x, 1.5, sheep.z, 'rainbow');
+
+      const spikeGroup = new THREE.Group();
+      const spikeMat = new THREE.MeshLambertMaterial({
+        color: '#bae6fd',
+        emissive: '#0284c7',
+        emissiveIntensity: 0.65,
+        transparent: true,
+        opacity: 0.94
+      });
+
+      const mainSpike = new THREE.Mesh(new THREE.ConeGeometry(1.1, 6.2, 8), spikeMat);
+      mainSpike.rotation.x = Math.PI;
+      mainSpike.castShadow = true;
+      spikeGroup.add(mainSpike);
+
+      for (let i = 0; i < 4; i++) {
+        const ang = (i / 4) * Math.PI * 2;
+        const sideSpike = new THREE.Mesh(new THREE.ConeGeometry(0.46, 3.4, 6), spikeMat);
+        sideSpike.rotation.x = Math.PI;
+        sideSpike.position.set(Math.cos(ang) * 0.72, 1.25, Math.sin(ang) * 0.72);
+        spikeGroup.add(sideSpike);
+      }
+
+      const auraRing = new THREE.Mesh(
+        new THREE.RingGeometry(1.1, 1.65, 20),
+        new THREE.MeshBasicMaterial({ color: '#7dd3fc', side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+      );
+      auraRing.rotation.x = Math.PI / 2;
+      auraRing.position.y = 1.8;
+      spikeGroup.add(auraRing);
+
+      const startY = 24;
+      spikeGroup.position.set(sheep.x, startY, sheep.z);
+      spikeGroup.scale.set(0.1, 0.1, 0.1);
+      scene.add(spikeGroup);
+
+      fallingIceSpikes.push({
+        mesh: spikeGroup,
+        auraRing,
+        sheep,
+        baseX: sheep.x,
+        baseZ: sheep.z,
+        startY,
+        hoverTimer: 0.85,
+        elapsed: 0,
+        vy: 18
+      });
+    }
+
+    function fireWeapon() {
+      if (currentMode !== MODE.PLAYING) return;
+      if (player.isReloading) return;
+
+      const isAnastasya = selectedHunterSkin === 'anastasya';
+
+      if (player.ammo <= 0) {
+        AudioEngine.playDryClick();
+        reloadWeapon();
+        return;
+      }
+
+      player.ammo--;
+      updateHUD();
+      AudioEngine.playShotgun(isAnastasya);
+
+      player.recoilOffset = 0.24;
+      player.recoilPitch = 0.085;
+      if (!isAnastasya) {
+        player.muzzleTimer = 0.08;
+        muzzleFlashMesh.visible = true;
+      } else {
+        nockedArrowGroup.visible = false;
+      }
+
+      const aimRing = document.getElementById('aimRing');
+      aimRing.classList.add('scale-150', isAnastasya ? 'border-sky-400' : 'border-amber-400');
+      setTimeout(() => aimRing.classList.remove('scale-150', 'border-sky-400', 'border-amber-400'), 130);
+
+      raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+
+      let hitSheep = null;
+      let closestDist = 115;
+      let hitSecretDoorFlag = false;
+      let hitSecretEggFlag = false;
+
+      if (secretEggState.doorDestroyed && !secretEggState.eggCollected) {
+        const eggCenter = new THREE.Vector3(0, 1.65, 0);
+        const distToRay = raycaster.ray.distanceToPoint(eggCenter);
+        const distFromPlayer = eggCenter.distanceTo(camera.position);
+        if (distToRay < 1.35 && distFromPlayer < closestDist) {
+          closestDist = distFromPlayer;
+          hitSecretEggFlag = true;
+        }
+      }
+
+      for (const obs of obstacles) {
+        if (obs.isPond) continue;
+        const toObsX = obs.x - player.x;
+        const toObsZ = obs.z - player.z;
+        const dir = raycaster.ray.direction;
+        const proj = toObsX * dir.x + toObsZ * dir.z;
+        if (proj > 0 && proj < closestDist) {
+          const perp = Math.hypot(toObsX - dir.x * proj, toObsZ - dir.z * proj);
+          if (perp < obs.radius * 0.9) {
+            closestDist = proj;
+            hitSecretDoorFlag = Boolean(obs.isSecretDoor);
+            hitSecretEggFlag = false;
+          }
+        }
+      }
+
+      for (const s of sheepList) {
+        if (!s.alive || s.frozen) continue;
+        const sheepCenter = new THREE.Vector3(s.x, 1.35, s.z);
+        const distToRay = raycaster.ray.distanceToPoint(sheepCenter);
+        const distFromPlayer = sheepCenter.distanceTo(camera.position);
+
+        if (distToRay < 1.55 && distFromPlayer < closestDist) {
+          closestDist = distFromPlayer;
+          hitSheep = s;
+          hitSecretDoorFlag = false;
+          hitSecretEggFlag = false;
+        }
+      }
+
+      if (isAnastasya) {
+        const targetPoint = hitSheep
+          ? new THREE.Vector3(hitSheep.x, 1.35, hitSheep.z)
+          : raycaster.ray.origin.clone().add(raycaster.ray.direction.clone().multiplyScalar(closestDist));
+        spawnCryoArrowProjectile(targetPoint, hitSheep, hitSecretDoorFlag, hitSecretEggFlag);
+      } else {
+        if (hitSheep) {
+          eliminateSheep(hitSheep);
+        } else if (hitSecretEggFlag) {
+          unlockSecretAnastasyaSkin();
+        } else if (hitSecretDoorFlag) {
+          hitSecretDoor();
+        }
+      }
+
+      if (player.ammo === 0) {
+        setTimeout(() => {
+          if (currentMode === MODE.PLAYING && player.ammo === 0 && !player.isReloading) {
+            reloadWeapon();
+          }
+        }, 320);
+      }
+    }
+
+    function completeReloadState() {
+      if (player.reloadFallbackId) {
+        clearTimeout(player.reloadFallbackId);
+        player.reloadFallbackId = null;
+      }
+      player.isReloading = false;
+      player.ammo = player.maxAmmo;
+      gunGroup.rotation.x = 0;
+      pumpHandle.position.z = -0.45;
+      bowGroup.rotation.x = 0;
+      nockedArrowGroup.visible = true;
+      const badge = document.getElementById('reloadBadge');
+      if (badge) badge.classList.add('hidden');
+      updateHUD();
+    }
+
+    function reloadWeapon() {
+      if (currentMode !== MODE.PLAYING) return;
+      if (player.isReloading || player.ammo === player.maxAmmo) return;
+
+      player.isReloading = true;
+      player.reloadStartTime = performance.now();
+      const badge = document.getElementById('reloadBadge');
+      if (badge) badge.classList.remove('hidden');
+      AudioEngine.playReload();
+
+      if (player.reloadFallbackId) clearTimeout(player.reloadFallbackId);
+      player.reloadFallbackId = setTimeout(() => {
+        if (player.isReloading) completeReloadState();
+      }, player.reloadDurationMs + 120);
+    }
+
+    function eliminateSheep(sheep) {
+      if (!sheep.alive) return;
+      sheep.alive = false;
+      sheep.frozen = false;
+      sheep.mesh.iceBlockMesh.visible = false;
+      sheep.deathTimer = 2.4;
+      sheep.mesh.nameSprite.visible = true;
+
+      AudioEngine.playSheepBaa(true);
+      const burstType = selectedHunterSkin === 'anastasya' ? 'rainbow' : sheep.type;
+      spawnWoolBurst(sheep.x, 1.4, sheep.z, burstType);
+      showEliminatedPopup(sheep.name, sheep.type);
+      updateHUD();
+
+      const aliveSheep = sheepList.filter(s => s.alive);
+      if (aliveSheep.length === 1) {
+        triggerVictory(aliveSheep[0]);
+      }
+    }
+
+    function showEliminatedPopup(name, type) {
+      const container = document.getElementById('elimPopupContainer');
+      container.innerHTML = '';
+      const badge = document.createElement('div');
+      const tag = type === 'rainbow' ? '🌈 DOMBA PELANGI' : (type === 'black' ? '⚫ DOMBA HITAM' : '⚪ DOMBA PUTIH');
+      badge.className = 'kill-banner-anim fixed left-1/2 bg-slate-950/95 backdrop-blur-md border-4 border-rose-500 text-white px-7 py-3.5 rounded-3xl shadow-[0_0_35px_rgba(244,63,94,0.75)] text-center min-w-[260px] max-w-[92vw]';
+      badge.innerHTML = `
+        <div class="inline-block bg-rose-600 text-white text-[11px] font-black uppercase tracking-widest px-3 py-0.5 rounded-full mb-1">
+          💥 TERELIMINASI • ${tag}
+        </div>
+        <div class="font-display text-2xl sm:text-4xl font-extrabold text-amber-300 tracking-wide drop-shadow">
+          ${escapeHtml(name)}
+        </div>
+      `;
+      container.appendChild(badge);
+      setTimeout(() => { if (badge.parentNode) badge.remove(); }, 2400);
+    }
+
+    function spawnWoolBurst(x, y, z, type) {
+      const colors = type === 'rainbow'
+        ? ['#ef4444', '#facc15', '#22c55e', '#38bdf8', '#a855f7']
+        : (type === 'black' ? ['#1e293b', '#475569', '#ef4444'] : ['#ffffff', '#f1f5f9', '#facc15']);
+
+      for (let i = 0; i < 24; i++) {
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.32, 0.32, 0.32),
+          new THREE.MeshBasicMaterial({ color: colors[i % colors.length] })
+        );
+        mesh.position.set(x, y, z);
+        scene.add(mesh);
+        particles.push({
+          mesh,
+          vx: (Math.random() - 0.5) * 14,
+          vy: 4 + Math.random() * 9,
+          vz: (Math.random() - 0.5) * 14,
+          life: 0.9 + Math.random() * 0.4
+        });
+      }
+    }
+
+    // ============================================================================
+    // VICTORY CELEBRATION
+    // ============================================================================
+    let winningSheep = null;
+
+    function triggerVictory(winner) {
+      currentMode = MODE.VICTORY;
+      winningSheep = winner;
+
+      AudioEngine.stopHuntBgm();
+      AudioEngine.playVictory();
+
+      if (player.isReloading) completeReloadState();
+
+      document.getElementById('hudOverlay').classList.add('hidden');
+      gunGroup.visible = false;
+      bowGroup.visible = false;
+
+      const typeLabel = winner.type === 'rainbow'
+        ? '🌈 Domba Pelangi Spesial'
+        : (winner.type === 'black' ? '⚫ Domba Hitam' : '⚪ Domba Putih');
+
+      winnersHistory.unshift({
+        name: winner.name,
+        type: typeLabel,
+        time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      });
+      renderHistoryList();
+
+      if (document.getElementById('chkAutoRemoveWinner').checked) {
+        const idx = participantNames.indexOf(winner.name);
+        if (idx !== -1) participantNames.splice(idx, 1);
+        document.getElementById('namesTextarea').value = participantNames.join('\n');
+        syncParticipantBadges();
+      }
+
+      const cColors = ['#f43f5e', '#facc15', '#22c55e', '#38bdf8', '#a855f7'];
+      for (let i = 0; i < 90; i++) {
+        const cMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.28, 0.18, 0.06),
+          new THREE.MeshBasicMaterial({ color: cColors[i % cColors.length] })
+        );
+        cMesh.position.set(
+          winner.x + (Math.random() - 0.5) * 12,
+          5 + Math.random() * 8,
+          winner.z + (Math.random() - 0.5) * 12
+        );
+        scene.add(cMesh);
+        confettiPieces.push({
+          mesh: cMesh,
+          vy: -2.5 - Math.random() * 3,
+          rotSpeed: (Math.random() - 0.5) * 8
+        });
+      }
+
+      document.getElementById('winnerNameText').textContent = winner.name;
+      document.getElementById('winnerSheepTypeText').textContent = `Jenis: ${typeLabel}`;
+      document.getElementById('winnerPopup').classList.remove('hidden');
+    }
+
+    // ============================================================================
+    // LOBBY & MENU MANAGEMENT
+    // ============================================================================
+    function syncNamesFromTextarea() {
+      const raw = document.getElementById('namesTextarea').value;
+      participantNames = raw.split(/\r?\n/).map(s => s.trim()).filter(s => s.length > 0).slice(0, 100);
+      syncParticipantBadges();
+    }
+
+    function syncParticipantBadges() {
+      const count = participantNames.length;
+      document.getElementById('lobbyCountBadge').textContent = count;
+      document.getElementById('modalPartCount').textContent = count;
+      document.getElementById('rainbowOddsText').textContent = count > 0 ? `1 / ${count}` : '1 / 0';
+    }
+
+    function fillSampleNames(count) {
+      const base = [
+        'Budi', 'Siti', 'Andi', 'Dewi', 'Rizky', 'Putri', 'Fajar', 'Nadia', 'Dimas', 'Ayu',
+        'Raka', 'Intan', 'Bayu', 'Citra', 'Eko', 'Fitri', 'Gilang', 'Hana', 'Irfan', 'Jihan',
+        'Kevin', 'Lestari', 'Maulana', 'Nisa', 'Oki', 'Pratiwi', 'Qori', 'Reza', 'Salsa', 'Taufik'
+      ];
+      const list = [];
+      for (let i = 0; i < count; i++) {
+        const name = base[i % base.length];
+        list.push(i >= base.length ? `${name} #${Math.floor(i / base.length) + 1}` : name);
+      }
+      document.getElementById('namesTextarea').value = list.join('\n');
+      syncNamesFromTextarea();
+    }
+
+    function clearNames() {
+      document.getElementById('namesTextarea').value = '';
+      syncNamesFromTextarea();
+    }
+
+    function openMenuModal(tab) {
+      document.getElementById('menuModal').classList.remove('hidden');
+      switchMenuTab(tab);
+    }
+
+    function closeMenuModal() {
+      syncNamesFromTextarea();
+      document.getElementById('menuModal').classList.add('hidden');
+    }
+
+    function openSettingsModal() {
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function updateMusicVolume(val) {
+      const pct = Math.max(0, Math.min(100, Number(val) || 0));
+      AudioEngine.setMusicVolume(pct);
+      const valBadge = document.getElementById('musicVolumeValue');
+      const iconEl = document.getElementById('musicVolumeIcon');
+      if (valBadge) valBadge.textContent = `${pct}%`;
+      if (iconEl) iconEl.textContent = pct === 0 ? '🔇' : (pct < 50 ? '🔉' : '🎵');
+    }
+
+    function setMusicVolumePreset(pct) {
+      const slider = document.getElementById('musicVolumeSlider');
+      if (slider) slider.value = String(pct);
+      updateMusicVolume(pct);
+    }
+
+    function switchMenuTab(tab) {
+      const pTab = document.getElementById('tabParticipants');
+      const hTab = document.getElementById('tabHistory');
+      const pBtn = document.getElementById('tabBtnParticipants');
+      const hBtn = document.getElementById('tabBtnHistory');
+
+      if (tab === 'participants') {
+        pTab.classList.remove('hidden');
+        hTab.classList.add('hidden');
+        pBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white transition';
+        hBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white hover:bg-slate-800 transition';
+      } else {
+        pTab.classList.add('hidden');
+        hTab.classList.remove('hidden');
+        hBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 transition';
+        pBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white hover:bg-slate-800 transition';
+      }
+    }
+
+    function renderHistoryList() {
+      document.getElementById('historyCountBadge').textContent = winnersHistory.length;
+      const box = document.getElementById('historyListContainer');
+      if (winnersHistory.length === 0) {
+        box.innerHTML = `<div class="text-center text-slate-500 text-xs py-12">Belum ada pemenang tercatat.</div>`;
+        return;
+      }
+      box.innerHTML = winnersHistory.map((w, idx) => `
+        <div class="bg-slate-800/90 border border-amber-500/30 rounded-2xl p-3 flex items-center justify-between">
+          <div>
+            <div class="text-sm font-extrabold text-amber-300">#${winnersHistory.length - idx} • ${escapeHtml(w.name)}</div>
+            <div class="text-xs text-slate-400">${w.type}</div>
+          </div>
+          <span class="text-[11px] font-mono text-slate-400 bg-slate-950 px-2.5 py-1 rounded-lg">${w.time}</span>
+        </div>
+      `).join('');
+    }
+
+    function clearHistory() {
+      winnersHistory = [];
+      renderHistoryList();
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function updateHUD() {
+      const alive = sheepList.filter(s => s.alive).length;
+      document.getElementById('hudSheepCount').textContent = `${alive} / ${sheepList.length}`;
+      document.getElementById('hudAmmoCount').textContent = `${player.ammo} / ${player.maxAmmo}`;
+    }
+
+    function startGame() {
+      syncNamesFromTextarea();
+      if (participantNames.length < 2) {
+        openMenuModal('participants');
+        showToastNotice('⚠️ Minimal masukkan 2 nama peserta untuk mulai berburu!');
+        return;
+      }
+
+      AudioEngine.init();
+      currentMode = MODE.PLAYING;
+      winningSheep = null;
+
+      AudioEngine.startHuntBgm();
+
+      confettiPieces.forEach(c => scene.remove(c.mesh));
+      confettiPieces = [];
+
+      player.x = 16;
+      player.z = 16;
+      player.yaw = -Math.PI * 0.25;
+      player.pitch = 0;
+      player.isSprinting = false;
+      resetAnalog();
+      completeReloadState();
+
+      lobbyClassicGroup.visible = false;
+      lobbyAnastasyaGroup.visible = false;
+      nockedArrowGroup.visible = true;
+      applyHunterSkinVisuals();
+
+      document.getElementById('lobbyOverlay').classList.add('hidden');
+      document.getElementById('winnerPopup').classList.add('hidden');
+      document.getElementById('hudOverlay').classList.remove('hidden');
+
+      spawnSheepForRound();
+      updateHUD();
+    }
+
+    function returnToLobby() {
+      currentMode = MODE.LOBBY;
+      winningSheep = null;
+      player.isSprinting = false;
+      resetAnalog();
+      completeReloadState();
+
+      AudioEngine.stopHuntBgm();
+
+      sheepList.forEach(s => scene.remove(s.mesh.group));
+      sheepList = [];
+      confettiPieces.forEach(c => scene.remove(c.mesh));
+      confettiPieces = [];
+      flyingArrows.forEach(a => scene.remove(a.mesh));
+      flyingArrows = [];
+      fallingIceSpikes.forEach(sp => scene.remove(sp.mesh));
+      fallingIceSpikes = [];
+
+      gunGroup.visible = false;
+      bowGroup.visible = false;
+      applyHunterSkinVisuals();
+
+      document.getElementById('hudOverlay').classList.add('hidden');
+      document.getElementById('winnerPopup').classList.add('hidden');
+      document.getElementById('lobbyOverlay').classList.remove('hidden');
+    }
+
+    // ============================================================================
+    // CONTROLS: KEYBOARD, MOUSE, MULTI-TOUCH ANALOG & EXACT CIRCULAR FIRE HITBOX
+    // ============================================================================
+    window.addEventListener('keydown', e => {
+      keys[e.code] = true;
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') player.isSprinting = true;
+      if (e.code === 'KeyR') reloadWeapon();
+      if (e.code === 'Space') fireWeapon();
+      if (e.code === 'Escape') {
+        closeSettingsModal();
+        closeMenuModal();
+      }
+    });
+
+    window.addEventListener('keyup', e => {
+      keys[e.code] = false;
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') player.isSprinting = false;
+    });
+
+    // Sprint Button (Pointer Events for Android & Desktop)
+    const btnSprint = document.getElementById('btnSprint');
+    btnSprint.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      player.isSprinting = true;
+      btnSprint.classList.add('scale-90', 'bg-sky-400');
+      if (btnSprint.setPointerCapture) {
+        try { btnSprint.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+    });
+    const releaseSprint = e => {
+      player.isSprinting = false;
+      btnSprint.classList.remove('scale-90', 'bg-sky-400');
+      if (e && btnSprint.releasePointerCapture) {
+        try { btnSprint.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+    };
+    btnSprint.addEventListener('pointerup', releaseSprint);
+    btnSprint.addEventListener('pointercancel', releaseSprint);
+
+    // Fire Button (Exact Circular Hitbox Validation so taps outside the circle never trigger)
+    const btnFire = document.getElementById('btnFire');
+    btnFire.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      const rect = btnFire.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const radius = Math.min(rect.width, rect.height) / 2;
+      const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
+      if (dist <= radius) {
+        fireWeapon();
+      }
+    });
+
+    // Left Analog Stick (Dedicated Pointer Capture for Simultaneous Multi-Touch Movement + Aiming)
+    const analogZone = document.getElementById('analogZone');
+    const analogStick = document.getElementById('analogStick');
+    const maxRadius = 40;
+
+    function handleAnalogMove(clientX, clientY) {
+      const rect = analogZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxRadius) {
+        dx = (dx / dist) * maxRadius;
+        dy = (dy / dist) * maxRadius;
+      }
+      analogStick.style.transform = `translate(${dx}px, ${dy}px)`;
+      analogInput.x = dx / maxRadius;
+      analogInput.y = dy / maxRadius;
+    }
+
+    function resetAnalog() {
+      analogInput.active = false;
+      analogInput.pointerId = null;
+      analogInput.x = 0;
+      analogInput.y = 0;
+      analogStick.style.transform = 'translate(0px, 0px)';
+    }
+
+    analogZone.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      const rect = analogZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const radius = Math.min(rect.width, rect.height) / 2;
+      if (Math.hypot(e.clientX - cx, e.clientY - cy) > radius) return;
+
+      analogInput.active = true;
+      analogInput.pointerId = e.pointerId;
+      if (analogZone.setPointerCapture) {
+        try { analogZone.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      handleAnalogMove(e.clientX, e.clientY);
+    });
+
+    analogZone.addEventListener('pointermove', e => {
+      if (!analogInput.active || e.pointerId !== analogInput.pointerId) return;
+      e.preventDefault();
+      e.stopPropagation();
+      handleAnalogMove(e.clientX, e.clientY);
+    });
+
+    const endAnalogPointer = e => {
+      if (analogInput.active && e.pointerId === analogInput.pointerId) {
+        if (analogZone.releasePointerCapture) {
+          try { analogZone.releasePointerCapture(e.pointerId); } catch (_) {}
+        }
+        resetAnalog();
+      }
+    };
+    analogZone.addEventListener('pointerup', endAnalogPointer);
+    analogZone.addEventListener('pointercancel', endAnalogPointer);
+
+    // Camera Look Controls on 3D Canvas (Supports Desktop Mouse & Android Right-Thumb Drag Independently)
+    let lookPointerId = null;
+    let pointerDownPos = { x: 0, y: 0 };
+
+    canvas.addEventListener('pointerdown', e => {
+      if (currentMode !== MODE.PLAYING) return;
+      if (analogInput.active && e.pointerId === analogInput.pointerId) return;
+      if (lookPointerId !== null) return;
+
+      e.preventDefault();
+      lookPointerId = e.pointerId;
+      isLooking = true;
+      lastLookX = e.clientX;
+      lastLookY = e.clientY;
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+      if (canvas.setPointerCapture) {
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+    });
+
+    canvas.addEventListener('pointermove', e => {
+      if (currentMode !== MODE.PLAYING) return;
+      if (!isLooking || e.pointerId !== lookPointerId) return;
+
+      e.preventDefault();
+      const dx = e.clientX - lastLookX;
+      const dy = e.clientY - lastLookY;
+      const sens = e.pointerType === 'touch' ? 0.0055 : 0.0045;
+      player.yaw -= dx * sens;
+      player.pitch = Math.max(-0.65, Math.min(0.65, player.pitch - dy * (sens * 0.85)));
+      lastLookX = e.clientX;
+      lastLookY = e.clientY;
+    });
+
+    const endCanvasLook = e => {
+      if (e.pointerId !== lookPointerId) return;
+      if (canvas.releasePointerCapture) {
+        try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+      if (e.pointerType === 'mouse' && currentMode === MODE.PLAYING) {
+        if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) < 10) {
+          fireWeapon();
+        }
+      }
+      lookPointerId = null;
+      isLooking = false;
+    };
+    canvas.addEventListener('pointerup', endCanvasLook);
+    canvas.addEventListener('pointercancel', endCanvasLook);
+
+    // ============================================================================
+    // MAIN SIMULATION & RENDER LOOP
+    // ============================================================================
+    let lastTime = performance.now();
+
+    function animate(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      const tNow = now * 0.002;
+      giantTreeVines.forEach(v => {
+        v.pivot.rotation.z = Math.sin(tNow + v.phase) * 0.08;
+      });
+      if (secretEggState.eggGroup && !secretEggState.eggCollected) {
+        secretEggState.eggGroup.rotation.y += dt * 1.8;
+        secretEggState.eggGroup.position.y = 1.65 + Math.sin(tNow * 2.2) * 0.14;
+      }
+
+      if (currentMode === MODE.LOBBY) {
+        lobbyClassicGroup.rotation.y += dt * 0.85;
+        lobbyAnastasyaGroup.rotation.y += dt * 0.65;
+
+        if (anastasyaAnimRig.bodyPivot) {
+          anastasyaAnimRig.bodyPivot.position.y = Math.sin(tNow * 1.9) * 0.08;
+          anastasyaAnimRig.capeLeft.rotation.x = 0.2 + Math.sin(tNow * 2.4) * 0.09;
+          anastasyaAnimRig.capeRight.rotation.x = 0.2 + Math.cos(tNow * 2.4) * 0.09;
+          anastasyaAnimRig.hairBack.rotation.x = 0.14 + Math.sin(tNow * 2.1) * 0.07;
+          anastasyaAnimRig.hairLeft.rotation.z = Math.sin(tNow * 2.2) * 0.06;
+          anastasyaAnimRig.hairRight.rotation.z = -Math.sin(tNow * 2.2) * 0.06;
+          anastasyaAnimRig.groundRuneOuter.rotation.z += dt * 0.9;
+          anastasyaAnimRig.groundRuneInner.rotation.z -= dt * 1.4;
+          anastasyaAnimRig.crownHaloGroup.rotation.z += dt * 0.8;
+          anastasyaAnimRig.auraLight.intensity = 1.45 + Math.sin(tNow * 3) * 0.35;
+        }
+
+        anastasyaHaloCrystals.forEach((c, idx) => {
+          const a = c.angle + tNow * 1.3;
+          c.mesh.position.set(
+            Math.cos(a) * c.radius,
+            c.baseY + Math.sin(tNow * 2.3 + idx) * 0.12,
+            Math.sin(a) * c.radius
+          );
+          c.mesh.rotation.y += dt * 2.8;
+        });
+
+        anastasyaAnimRig.sparkles.forEach(sp => {
+          sp.mesh.position.y += sp.speedY * dt;
+          sp.mesh.rotation.y += sp.spin * dt;
+          sp.mesh.rotation.x += sp.spin * dt;
+          if (sp.mesh.position.y > 4.3) {
+            sp.mesh.position.y = 0.15;
+            const newAng = Math.random() * Math.PI * 2;
+            const newRad = 0.4 + Math.random() * 1.15;
+            sp.mesh.position.x = Math.cos(newAng) * newRad;
+            sp.mesh.position.z = Math.sin(newAng) * newRad;
+          }
+        });
+
+        camera.position.set(16, 2.7, 16.5);
+        camera.lookAt(16, 2.1, 10);
+      } else if (currentMode === MODE.CUTSCENE) {
+        updateSkinUnlockCutscene(dt);
+      } else if (currentMode === MODE.PLAYING) {
+        updatePlaying(dt);
+      } else if (currentMode === MODE.VICTORY && winningSheep) {
+        updateVictory(dt);
+      }
+
+      updateParticles(dt);
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+
+    function updatePlaying(dt) {
+      let moveForward = 0;
+      let moveRight = 0;
+      if (keys['KeyW'] || keys['ArrowUp']) moveForward += 1;
+      if (keys['KeyS'] || keys['ArrowDown']) moveForward -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) moveRight += 1;
+      if (keys['KeyA'] || keys['ArrowLeft']) moveRight -= 1;
+
+      if (analogInput.active) {
+        moveForward -= analogInput.y;
+        moveRight += analogInput.x;
+      }
+
+      const inputMag = Math.hypot(moveForward, moveRight);
+      if (inputMag > 1) {
+        moveForward /= inputMag;
+        moveRight /= inputMag;
+      }
+
+      const activeSpeed = player.speed * (player.isSprinting ? player.sprintMult : 1);
+      const forwardX = -Math.sin(player.yaw);
+      const forwardZ = -Math.cos(player.yaw);
+      const rightX = Math.cos(player.yaw);
+      const rightZ = -Math.sin(player.yaw);
+
+      const vx = (forwardX * moveForward + rightX * moveRight) * activeSpeed;
+      const vz = (forwardZ * moveForward + rightZ * moveRight) * activeSpeed;
+
+      player.x += vx * dt;
+      player.z += vz * dt;
+      resolveSolidCollisions(player);
+
+      if (!secretEggState.eggCollected && secretEggState.doorDestroyed) {
+        if (Math.hypot(player.x, player.z) < 2.2) {
+          unlockSecretAnastasyaSkin();
+        }
+      }
+
+      const isMoving = Math.hypot(vx, vz) > 0.8;
+      let bobY = 0;
+      if (isMoving) {
+        player.stepTimer -= dt * (player.isSprinting ? 1.65 : 1);
+        if (player.stepTimer <= 0) {
+          player.stepTimer = 0.44;
+          AudioEngine.playFootstep(player.isSprinting);
+
+          if (selectedHunterSkin === 'anastasya' && player.isSprinting) {
+            const frostMesh = new THREE.Mesh(
+              new THREE.OctahedronGeometry(0.14, 0),
+              new THREE.MeshBasicMaterial({ color: '#7dd3fc' })
+            );
+            frostMesh.position.set(
+              player.x + (Math.random() - 0.5) * 0.8,
+              0.25,
+              player.z + (Math.random() - 0.5) * 0.8
+            );
+            scene.add(frostMesh);
+            particles.push({
+              mesh: frostMesh,
+              vx: (Math.random() - 0.5) * 1.5,
+              vy: 1.8 + Math.random() * 1.5,
+              vz: (Math.random() - 0.5) * 1.5,
+              life: 0.65
+            });
+          }
+        }
+        bobY = Math.sin(performance.now() * (player.isSprinting ? 0.016 : 0.011)) * 0.11;
+      }
+
+      if (player.isReloading) {
+        const elapsedMs = performance.now() - player.reloadStartTime;
+        const progress = Math.min(1, elapsedMs / player.reloadDurationMs);
+        if (selectedHunterSkin === 'anastasya') {
+          bowGroup.rotation.x = Math.sin(progress * Math.PI) * 0.45;
+          if (progress > 0.55) nockedArrowGroup.visible = true;
+        } else {
+          gunGroup.rotation.x = Math.sin(progress * Math.PI) * 0.65;
+          pumpHandle.position.z = -0.45 + Math.sin(progress * Math.PI * 2) * 0.14;
+        }
+        if (progress >= 1) {
+          completeReloadState();
+        }
+      } else {
+        player.recoilOffset = Math.max(0, player.recoilOffset - dt * 1.4);
+        player.recoilPitch = Math.max(0, player.recoilPitch - dt * 0.55);
+        gunGroup.position.z = -0.52 + player.recoilOffset;
+        gunGroup.rotation.x = player.recoilPitch * 1.8;
+        bowGroup.position.z = -0.55 + player.recoilOffset * 0.7;
+        bowGroup.rotation.x = player.recoilPitch * 1.2;
+        if (player.recoilOffset < 0.05 && player.ammo > 0) {
+          nockedArrowGroup.visible = true;
+        }
+      }
+
+      if (selectedHunterSkin === 'anastasya' && fppBowAnimRig.runeRing) {
+        fppBowAnimRig.runeRing.rotation.z += dt * 2.2;
+        if (fppBowAnimRig.nockedStar) {
+          fppBowAnimRig.nockedStar.rotation.z -= dt * 3.5;
+        }
+      }
+
+      if (player.muzzleTimer > 0) {
+        player.muzzleTimer -= dt;
+        if (player.muzzleTimer <= 0) muzzleFlashMesh.visible = false;
+      }
+
+      for (let i = flyingArrows.length - 1; i >= 0; i--) {
+        const arr = flyingArrows[i];
+        arr.progress += dt * arr.speed;
+        if (arr.progress >= 1) {
+          scene.remove(arr.mesh);
+          flyingArrows.splice(i, 1);
+          if (arr.hitSheep && arr.hitSheep.alive) {
+            freezeSheepAndDropIceSpike(arr.hitSheep);
+          } else if (arr.hitSecretEggFlag) {
+            unlockSecretAnastasyaSkin();
+          } else if (arr.hitSecretDoorFlag) {
+            hitSecretDoor();
+          } else {
+            spawnWoolBurst(arr.end.x, arr.end.y, arr.end.z, 'rainbow');
+          }
+        } else {
+          arr.mesh.position.lerpVectors(arr.start, arr.end, arr.progress);
+        }
+      }
+
+      for (let i = fallingIceSpikes.length - 1; i >= 0; i--) {
+        const sp = fallingIceSpikes[i];
+        sp.elapsed += dt;
+
+        if (sp.elapsed < sp.hoverTimer) {
+          const grow = Math.min(1, sp.elapsed / 0.22);
+          const easeGrow = 1 - Math.pow(1 - grow, 3);
+          sp.mesh.scale.set(easeGrow, easeGrow, easeGrow);
+
+          const tensionRatio = sp.elapsed / sp.hoverTimer;
+          const jitter = tensionRatio * 0.14;
+          sp.mesh.position.x = sp.baseX + (Math.random() - 0.5) * jitter;
+          sp.mesh.position.z = sp.baseZ + (Math.random() - 0.5) * jitter;
+          sp.mesh.position.y = sp.startY + Math.sin(sp.elapsed * 18) * 0.18;
+          sp.mesh.rotation.y += dt * (2.5 + tensionRatio * 6);
+          if (sp.auraRing) {
+            const pulse = 1 + Math.sin(sp.elapsed * 22) * 0.15;
+            sp.auraRing.scale.set(pulse, pulse, 1);
+          }
+        } else {
+          sp.mesh.scale.set(1, 1, 1);
+          sp.mesh.position.x = sp.baseX;
+          sp.mesh.position.z = sp.baseZ;
+          sp.vy += 260 * dt;
+          sp.mesh.position.y -= sp.vy * dt;
+          sp.mesh.rotation.y += dt * 12;
+
+          if (sp.mesh.position.y <= 2.3) {
+            scene.remove(sp.mesh);
+            fallingIceSpikes.splice(i, 1);
+            if (sp.sheep && sp.sheep.alive) {
+              spawnWoolBurst(sp.baseX, 2.2, sp.baseZ, 'rainbow');
+              eliminateSheep(sp.sheep);
+            }
+          }
+        }
+      }
+
+      camera.position.set(player.x, player.y + bobY, player.z);
+      const euler = new THREE.Euler(player.pitch + player.recoilPitch, player.yaw, 0, 'YXZ');
+      camera.quaternion.setFromEuler(euler);
+
+      sheepList.forEach(s => {
+        if (s.alive) {
+          if (s.type === 'rainbow') {
+            s.hue = (s.hue + dt * 0.85) % 1;
+            s.mesh.woolMat.color.setHSL(s.hue, 0.95, 0.55);
+          }
+
+          if (s.frozen) {
+            s.mesh.group.position.set(s.x, 0, s.z);
+            return;
+          }
+
+          s.changeDirTimer -= dt;
+          if (s.changeDirTimer <= 0) {
+            s.changeDirTimer = 1.2 + Math.random() * 2.5;
+            const ang = Math.random() * Math.PI * 2;
+            s.vx = Math.cos(ang) * s.speed;
+            s.vz = Math.sin(ang) * s.speed;
+          }
+
+          const dx = s.x - player.x;
+          const dz = s.z - player.z;
+          const distToPlayer = Math.hypot(dx, dz);
+          if (distToPlayer < 24 && distToPlayer > 0.1) {
+            const fleeSpeed = s.speed * 1.45;
+            s.vx = (dx / distToPlayer) * fleeSpeed;
+            s.vz = (dz / distToPlayer) * fleeSpeed;
+          }
+
+          s.x += s.vx * dt;
+          s.z += s.vz * dt;
+          resolveSolidCollisions(s);
+
+          s.mesh.group.position.set(s.x, 0, s.z);
+          s.mesh.group.rotation.y = Math.atan2(s.vx, s.vz);
+
+          s.walkPhase += dt * 14;
+          const swing = Math.sin(s.walkPhase) * 0.45;
+          s.mesh.legs[0].rotation.x = swing;
+          s.mesh.legs[1].rotation.x = -swing;
+          s.mesh.legs[2].rotation.x = -swing;
+          s.mesh.legs[3].rotation.x = swing;
+          s.mesh.group.position.y = Math.abs(Math.cos(s.walkPhase)) * 0.22;
+
+          s.bleatTimer -= dt;
+          if (s.bleatTimer <= 0) {
+            s.bleatTimer = 5 + Math.random() * 10;
+            if (distToPlayer < 45) AudioEngine.playSheepBaa(false);
+          }
+        } else if (s.deathTimer > 0) {
+          s.deathTimer -= dt;
+          s.mesh.group.rotation.z = Math.min(Math.PI / 2, s.mesh.group.rotation.z + dt * 6);
+          s.mesh.group.position.y = Math.max(-0.3, s.mesh.group.position.y - dt * 1.2);
+          s.mesh.nameSprite.position.y += dt * 0.45;
+          if (s.deathTimer <= 0) {
+            s.mesh.group.visible = false;
+          }
+        }
+      });
+    }
+
+    function updateVictory(dt) {
+      const t = performance.now() * 0.006;
+      winningSheep.mesh.group.position.y = Math.abs(Math.sin(t)) * 1.4;
+      winningSheep.mesh.group.rotation.y += dt * 3.5;
+
+      if (winningSheep.type === 'rainbow') {
+        winningSheep.hue = (winningSheep.hue + dt) % 1;
+        winningSheep.mesh.woolMat.color.setHSL(winningSheep.hue, 0.95, 0.55);
+      }
+
+      const camAngle = performance.now() * 0.0008;
+      camera.position.set(
+        winningSheep.x + Math.cos(camAngle) * 6.5,
+        3.4,
+        winningSheep.z + Math.sin(camAngle) * 6.5
+      );
+      camera.lookAt(winningSheep.x, 1.5, winningSheep.z);
+    }
+
+    function updateParticles(dt) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.mesh.position.x += p.vx * dt;
+        p.mesh.position.y += p.vy * dt;
+        p.mesh.position.z += p.vz * dt;
+        p.vy -= 22 * dt;
+        p.life -= dt;
+        if (p.life <= 0) {
+          scene.remove(p.mesh);
+          particles.splice(i, 1);
+        }
+      }
+
+      confettiPieces.forEach(c => {
+        c.mesh.position.y += c.vy * dt;
+        c.mesh.rotation.x += c.rotSpeed * dt;
+        c.mesh.rotation.y += c.rotSpeed * dt;
+        if (c.mesh.position.y < 0.2) c.mesh.position.y = 9 + Math.random() * 4;
+      });
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ============================================================================
+    // BOOT SEQUENCE
+    // ============================================================================
+    window.onload = function () {
+      selectHunterSkin('classic');
+      fillSampleNames(15);
+      renderHistoryList();
+      requestAnimationFrame(animate);
+
+      setTimeout(() => {
+        document.getElementById('introScreen').classList.add('hidden');
+        currentMode = MODE.LOBBY;
+        applyHunterSkinVisuals();
+        document.getElementById('lobbyOverlay').classList.remove('hidden');
+      }, 3200);
+    };
+  </script>
+</body>
+</html>
